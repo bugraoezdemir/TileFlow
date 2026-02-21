@@ -5,6 +5,28 @@ import zarr
 from ome_zarr_pyramid.core.pyramid import Pyramid
 
 
+BUILTIN_MODELS = {
+    "demo_gaussian": {
+        "id": "demo_gaussian",
+        "name": "Demo Gaussian Filter",
+        "description": "Simple Gaussian smoothing",
+        "type": "filter",
+    },
+    "cell_segmentation": {
+        "id": "cell_segmentation",
+        "name": "Cell Segmentation (Otsu + Watershed)",
+        "description": "Segments cells using adaptive thresholding and watershed algorithm",
+        "type": "segmentation",
+    },
+    "edge_detection": {
+        "id": "edge_detection",
+        "name": "Edge Detection (Sobel)",
+        "description": "Detects edges using Sobel gradient filter",
+        "type": "filter",
+    },
+}
+
+
 class InferencePipeline:
     def __init__(self):
         self.input_pyramid = None
@@ -18,6 +40,10 @@ class InferencePipeline:
     def set_model(self, model_info):
         self.model_info = model_info
 
+    @staticmethod
+    def get_builtin_models():
+        return BUILTIN_MODELS
+
     def run_inference(self, output_path, progress_callback=None, status_callback=None):
         if self.input_pyramid is None:
             raise ValueError("No input dataset loaded.")
@@ -27,17 +53,42 @@ class InferencePipeline:
         if status_callback:
             status_callback.emit("Preparing inference pipeline...")
 
-        try:
-            result = self._run_with_bioimageio(output_path, progress_callback, status_callback)
-            return result
-        except ImportError:
-            if status_callback:
-                status_callback.emit("bioimageio.core not available. Running demo processing...")
-            return self._run_chunk_processing(output_path, self._demo_filter, progress_callback, status_callback)
-        except Exception as e:
-            if status_callback:
-                status_callback.emit(f"Model inference failed: {str(e)}. Running demo processing...")
-            return self._run_chunk_processing(output_path, self._demo_filter, progress_callback, status_callback)
+        model_id = self.model_info.get("id", "")
+
+        if model_id == "cell_segmentation":
+            return self._run_chunk_processing(
+                output_path, self._cell_segmentation,
+                progress_callback, status_callback,
+                output_dtype=np.uint16
+            )
+        elif model_id == "edge_detection":
+            return self._run_chunk_processing(
+                output_path, self._edge_detection,
+                progress_callback, status_callback
+            )
+        elif model_id == "demo_gaussian":
+            return self._run_chunk_processing(
+                output_path, self._demo_filter,
+                progress_callback, status_callback
+            )
+        else:
+            try:
+                result = self._run_with_bioimageio(output_path, progress_callback, status_callback)
+                return result
+            except ImportError:
+                if status_callback:
+                    status_callback.emit("bioimageio.core not available. Running demo processing...")
+                return self._run_chunk_processing(
+                    output_path, self._demo_filter,
+                    progress_callback, status_callback
+                )
+            except Exception as e:
+                if status_callback:
+                    status_callback.emit(f"Model inference failed: {str(e)}. Falling back to demo.")
+                return self._run_chunk_processing(
+                    output_path, self._demo_filter,
+                    progress_callback, status_callback
+                )
 
     def _run_with_bioimageio(self, output_path, progress_callback=None, status_callback=None):
         import bioimageio.core
@@ -80,7 +131,8 @@ class InferencePipeline:
 
         return result
 
-    def _run_chunk_processing(self, output_path, process_fn, progress_callback=None, status_callback=None):
+    def _run_chunk_processing(self, output_path, process_fn, progress_callback=None,
+                              status_callback=None, output_dtype=None):
         pyr = self.input_pyramid
         total_paths = len(pyr.resolution_paths)
 
@@ -104,15 +156,18 @@ class InferencePipeline:
             else:
                 dask_layer = da.from_array(np.array(layer), chunks=chunks if chunks else 'auto')
 
+            dtype = output_dtype if output_dtype else dask_layer.dtype
             processed = dask_layer.map_blocks(
                 process_fn,
-                dtype=dask_layer.dtype,
-                meta=np.array([], dtype=dask_layer.dtype)
+                dtype=dtype,
+                meta=np.array([], dtype=dtype)
             )
 
             scale = pyr.get_scale(pth)
             translation = pyr.get_translation(pth)
             zarr_meta = pyr.array_meta[pth].copy()
+            if output_dtype:
+                zarr_meta['dtype'] = output_dtype
             output_pyr.add_layer(processed, pth, scale, translation, zarr_meta=zarr_meta)
 
             if progress_callback:
@@ -125,7 +180,10 @@ class InferencePipeline:
         if progress_callback:
             progress_callback.emit(85)
 
-        output_pyr.retag(pyr.tag)
+        try:
+            output_pyr.retag(pyr.tag)
+        except Exception:
+            pass
         output_pyr.to_zarr(output_path, overwrite=True)
 
         if progress_callback:
@@ -153,3 +211,90 @@ class InferencePipeline:
             filtered = gaussian_filter(block.astype(np.float64), sigma=1.0)
             return filtered.astype(block.dtype)
         return block
+
+    def _cell_segmentation(self, block):
+        from skimage.filters import threshold_otsu
+        from skimage.morphology import remove_small_objects, binary_opening, disk
+        from skimage.measure import label
+        from skimage.segmentation import watershed
+        from scipy.ndimage import distance_transform_edt, gaussian_filter
+        from skimage.feature import peak_local_max
+
+        if block.size == 0:
+            return block.astype(np.uint16)
+
+        if block.ndim < 2:
+            return block.astype(np.uint16)
+
+        original_shape = block.shape
+        if block.ndim > 2:
+            spatial_shape = block.shape[-2:]
+            block_flat = block.reshape(-1, *spatial_shape)
+        else:
+            block_flat = block[np.newaxis, ...]
+
+        results = []
+        for slice_2d in block_flat:
+            smoothed = gaussian_filter(slice_2d.astype(np.float64), sigma=2.0)
+
+            if smoothed.max() == smoothed.min():
+                results.append(np.zeros(spatial_shape if block.ndim > 2 else block.shape[-2:], dtype=np.uint16))
+                continue
+
+            try:
+                thresh = threshold_otsu(smoothed)
+            except ValueError:
+                results.append(np.zeros(slice_2d.shape, dtype=np.uint16))
+                continue
+
+            binary = smoothed > thresh
+            binary = binary_opening(binary, disk(2))
+            binary = remove_small_objects(binary, min_size=50)
+
+            distance = distance_transform_edt(binary)
+
+            coords = peak_local_max(distance, min_distance=10, labels=binary)
+            if len(coords) == 0:
+                labels = label(binary).astype(np.uint16)
+            else:
+                markers = np.zeros(distance.shape, dtype=np.int32)
+                for idx, (r, c) in enumerate(coords, start=1):
+                    markers[r, c] = idx
+                labels = watershed(-distance, markers, mask=binary).astype(np.uint16)
+
+            results.append(labels)
+
+        result = np.stack(results, axis=0)
+        result = result.reshape(original_shape)
+        return result.astype(np.uint16)
+
+    def _edge_detection(self, block):
+        from skimage.filters import sobel
+        from scipy.ndimage import gaussian_filter
+
+        if block.size == 0:
+            return block
+
+        if block.ndim < 2:
+            return block
+
+        original_shape = block.shape
+        if block.ndim > 2:
+            spatial_shape = block.shape[-2:]
+            block_flat = block.reshape(-1, *spatial_shape)
+        else:
+            block_flat = block[np.newaxis, ...]
+
+        results = []
+        for slice_2d in block_flat:
+            smoothed = gaussian_filter(slice_2d.astype(np.float64), sigma=1.0)
+            edges = sobel(smoothed)
+            if edges.max() > 0:
+                edges = (edges / edges.max() * np.iinfo(block.dtype).max).astype(block.dtype)
+            else:
+                edges = edges.astype(block.dtype)
+            results.append(edges)
+
+        result = np.stack(results, axis=0)
+        result = result.reshape(original_shape)
+        return result

@@ -4,11 +4,12 @@
 A Python-based PyQt5 GUI application for AI-powered n-dimensional image processing. The app natively works with OME-Zarr datasets using the `ome_zarr_pyramid` library for reading and writing, and integrates with the BioImage Model Zoo for pretrained model access.
 
 ## Current State
-- MVP version with functional GUI, dataset loading, visualization, model browsing, and demo processing pipeline
+- MVP version with functional GUI, dataset loading, visualization, model browsing, and processing pipeline
 - Uses ome_zarr_pyramid library (cloned as a sub-project in `libs/ome_zarr_pyramid/`) installed in editable mode
 - BioImage Model Zoo browser with search and filtering
 - Chunk-based lazy loading image viewer using pyqtgraph
-- Demo Gaussian filter processing when bioimageio.core is not installed
+- Built-in ML models: Cell Segmentation (Otsu + Watershed), Edge Detection (Sobel), Demo Gaussian Filter
+- Synthetic test dataset generator and headless segmentation test
 
 ## Project Architecture
 
@@ -26,6 +27,9 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 │   └── workers.py               # QRunnable workers for background threading
 ├── libs/
 │   └── ome_zarr_pyramid/        # Git clone (editable install) - push changes to its own repo
+├── create_test_dataset.py       # Synthetic cell OME-Zarr generator
+├── test_segmentation.py         # Headless segmentation test script
+├── test_data/                   # Generated test datasets
 ├── pyproject.toml               # Python dependencies
 ├── .gitignore
 └── replit.md                    # This file
@@ -49,6 +53,12 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 - The app runs as a VNC desktop application (QT_QPA_PLATFORM=xcb)
 
 ## Recent Changes
+- 2025-02-21: Added built-in ML models, test dataset, and segmentation test
+  - Added Cell Segmentation (Otsu + Watershed), Edge Detection (Sobel) as built-in models
+  - Created synthetic cell test dataset generator (create_test_dataset.py)
+  - Headless segmentation test (test_segmentation.py) validates end-to-end pipeline
+  - Built-in model dropdown added to GUI for quick model selection
+  - Inference pipeline refactored with proper chunk-aware processing and output dtype support
 - 2025-02-21: Initial project setup and MVP implementation
   - Created PyQt5 GUI with split viewer (input/output), metadata panel, model browser
   - Implemented chunk-based lazy loading viewer with dimension sliders

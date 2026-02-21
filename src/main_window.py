@@ -10,7 +10,7 @@ from PyQt5.QtGui import QIcon, QFont
 from src.zarr_viewer import LazyImageViewer
 from src.metadata_panel import MetadataPanel
 from src.model_browser import ModelBrowser
-from src.inference_pipeline import InferencePipeline
+from src.inference_pipeline import InferencePipeline, BUILTIN_MODELS
 from src.workers import Worker
 from ome_zarr_pyramid.core.pyramid import Pyramid
 
@@ -60,6 +60,16 @@ class MainWindow(QMainWindow):
 
         process_group = QGroupBox("Processing")
         process_layout = QVBoxLayout(process_group)
+
+        from PyQt5.QtWidgets import QComboBox
+        builtin_label = QLabel("Built-in Model:")
+        process_layout.addWidget(builtin_label)
+        self.builtin_model_combo = QComboBox()
+        self.builtin_model_combo.addItem("(Use Model Browser selection)", None)
+        for model_id, info in InferencePipeline.get_builtin_models().items():
+            self.builtin_model_combo.addItem(info["name"], model_id)
+        process_layout.addWidget(self.builtin_model_combo)
+
         self.run_btn = QPushButton("Run Processing")
         self.run_btn.setEnabled(False)
         self.run_btn.setStyleSheet("QPushButton { background-color: #4CAF50; color: white; font-weight: bold; padding: 8px; }")
@@ -263,18 +273,21 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "No Input", "Please load an OME-Zarr dataset first.")
             return
 
-        model = self.model_browser.get_selected_model()
-        if model is None:
-            reply = QMessageBox.question(
-                self, "No Model Selected",
-                "No model is selected from the Model Browser.\n\n"
-                "Would you like to run a demo Gaussian filter processing instead?",
-                QMessageBox.Yes | QMessageBox.No
-            )
-            if reply != QMessageBox.Yes:
-                return
-            model = {"id": "demo_gaussian", "name": "Demo Gaussian Filter",
-                     "description": "Simple Gaussian smoothing for demonstration"}
+        builtin_id = self.builtin_model_combo.currentData()
+        if builtin_id is not None:
+            model = BUILTIN_MODELS[builtin_id]
+        else:
+            model = self.model_browser.get_selected_model()
+            if model is None:
+                reply = QMessageBox.question(
+                    self, "No Model Selected",
+                    "No model is selected.\n\n"
+                    "Would you like to run a demo Gaussian filter processing instead?",
+                    QMessageBox.Yes | QMessageBox.No
+                )
+                if reply != QMessageBox.Yes:
+                    return
+                model = BUILTIN_MODELS["demo_gaussian"]
 
         self.pipeline.set_model(model)
 
