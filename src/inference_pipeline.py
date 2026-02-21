@@ -90,8 +90,61 @@ class InferencePipeline:
                     progress_callback, status_callback
                 )
 
+    @staticmethod
+    def _parse_model_metadata(model):
+        input_spec = model.inputs[0]
+        output_spec = model.outputs[0]
+
+        model_spatial_ids = set()
+        for ax in input_spec.axes:
+            if str(ax.type) == 'space':
+                model_spatial_ids.add(str(ax.id))
+        is_3d = 'z' in model_spatial_ids
+
+        halo_map = {}
+        for ax in output_spec.axes:
+            if str(ax.type) == 'space' and hasattr(ax, 'halo') and ax.halo:
+                halo_map[str(ax.id)] = int(ax.halo)
+
+        c_in = 1
+        c_out = 1
+        for ax in input_spec.axes:
+            if str(ax.type) == 'channel':
+                if hasattr(ax, 'size') and isinstance(ax.size, int):
+                    c_in = ax.size
+        for ax in output_spec.axes:
+            if str(ax.type) == 'channel':
+                if hasattr(ax, 'size') and isinstance(ax.size, int):
+                    c_out = ax.size
+
+        min_tile = 64
+        tile_step = 16
+        for ax in input_spec.axes:
+            if str(ax.type) == 'space':
+                sz = ax.size
+                if hasattr(sz, 'min'):
+                    min_tile = max(min_tile, sz.min)
+                if hasattr(sz, 'step') and sz.step:
+                    tile_step = max(tile_step, sz.step)
+
+        target_tile = 256
+        if target_tile < min_tile:
+            target_tile = min_tile
+        n_steps = max(0, (target_tile - min_tile) // tile_step)
+        tile_size = min_tile + n_steps * tile_step
+
+        return {
+            'is_3d': is_3d,
+            'halo_map': halo_map,
+            'c_in': c_in,
+            'c_out': c_out,
+            'tile_size': tile_size,
+            'model_spatial_ids': model_spatial_ids,
+        }
+
     def _run_with_bioimageio(self, output_path, progress_callback=None, status_callback=None):
-        from bioimageio.core import load_description, predict
+        from bioimageio.core import load_description, predict as bio_predict
+        import itertools
 
         model_id = self.model_info.get("id", self.model_info.get("nickname", ""))
         if status_callback:
@@ -100,30 +153,27 @@ class InferencePipeline:
         model = load_description(model_id)
 
         if progress_callback:
-            progress_callback.emit(10)
+            progress_callback.emit(5)
 
         model_name = getattr(model, 'name', model_id)
         if status_callback:
             status_callback.emit(f"Model loaded: {model_name}")
 
-        input_axes = []
-        output_axes = []
-        if hasattr(model, 'inputs') and model.inputs:
-            for ax in model.inputs[0].axes:
-                input_axes.append((str(ax.id), str(ax.type)))
-        if hasattr(model, 'outputs') and model.outputs:
-            for ax in model.outputs[0].axes:
-                output_axes.append((str(ax.id), str(ax.type)))
+        meta = self._parse_model_metadata(model)
+        is_3d = meta['is_3d']
+        halo_map = meta['halo_map']
+        c_in = meta['c_in']
+        c_out = meta['c_out']
+        tile_size = meta['tile_size']
 
         if status_callback:
-            status_callback.emit(f"Model axes - input: {[a[0] for a in input_axes]}, output: {[a[0] for a in output_axes]}")
+            status_callback.emit(
+                f"Inference config: {'3D' if is_3d else '2D'} model, "
+                f"tile={tile_size}, halo={halo_map}, channels {c_in}->{c_out}"
+            )
 
-        out_channel_count = None
-        for ax_id, ax_type in output_axes:
-            if ax_type == 'channel':
-                for oax in model.outputs[0].axes:
-                    if str(oax.id) == ax_id and hasattr(oax, 'size') and isinstance(oax.size, int):
-                        out_channel_count = oax.size
+        if progress_callback:
+            progress_callback.emit(10)
 
         pyr = self.input_pyramid
         total_paths = len(pyr.resolution_paths)
@@ -131,107 +181,214 @@ class InferencePipeline:
 
         output_pyr = Pyramid()
 
-        for i, pth in enumerate(pyr.resolution_paths):
+        for level_idx, pth in enumerate(pyr.resolution_paths):
             if status_callback:
-                status_callback.emit(f"Running ML inference on resolution level {pth} ({i+1}/{total_paths})...")
+                status_callback.emit(
+                    f"Lazy chunked inference on level {pth} "
+                    f"({level_idx+1}/{total_paths})..."
+                )
 
             layer = pyr.layers[pth]
-            chunks = pyr.array_meta[pth].get('chunks', None)
 
             if isinstance(layer, zarr.Array):
-                input_data = np.array(layer)
+                dask_arr = da.from_zarr(layer)
             elif isinstance(layer, da.Array):
-                input_data = layer.compute()
+                dask_arr = layer
+            elif isinstance(layer, np.ndarray):
+                dask_arr = da.from_array(layer)
             else:
-                input_data = np.array(layer)
+                dask_arr = da.from_array(np.array(layer))
 
-            spatial_h, spatial_w = input_data.shape[-2], input_data.shape[-1]
+            ndim = dask_arr.ndim
 
-            c_idx = axis_order.find('c') if 'c' in axis_order else -1
-            has_channel_in_input = c_idx >= 0
+            dim_to_ax = {}
+            for di in range(ndim):
+                dim_to_ax[di] = axis_order[di] if di < len(axis_order) else '?'
 
-            leading_shape = input_data.shape[:-2]
-            if has_channel_in_input:
-                rel_c_idx = c_idx
-                iter_axes = list(range(len(leading_shape)))
-                if rel_c_idx < len(leading_shape):
-                    iter_axes.remove(rel_c_idx)
-                    n_channels_in = leading_shape[rel_c_idx]
+            c_ax_idx = None
+            spatial_dim_indices = []
+            non_spatial_non_c_dims = []
+
+            for di in range(ndim):
+                ax = dim_to_ax[di]
+                if ax == 'c':
+                    c_ax_idx = di
+                elif ax in ('y', 'x') or (ax == 'z' and is_3d):
+                    spatial_dim_indices.append(di)
                 else:
-                    n_channels_in = 1
-                    iter_axes = list(range(len(leading_shape)))
-            else:
-                n_channels_in = 1
-                iter_axes = list(range(len(leading_shape)))
+                    non_spatial_non_c_dims.append(di)
 
-            non_c_shape = tuple(leading_shape[j] for j in iter_axes)
-            n_iter = int(np.prod(non_c_shape)) if non_c_shape else 1
+            rechunk_spec = {}
+            overlap_depth = {}
+            overlap_boundary = {}
 
-            flat_data = input_data.reshape(-1, spatial_h, spatial_w)
-            steps = n_channels_in
-            n_groups = flat_data.shape[0] // steps
-
-            all_outputs = []
-            for gi in range(n_groups):
-                channel_slices = flat_data[gi * steps:(gi + 1) * steps]
-
-                if channel_slices.shape[0] == 1:
-                    model_input = channel_slices[np.newaxis, :, :, :]
+            for di in range(ndim):
+                ax = dim_to_ax[di]
+                if di in spatial_dim_indices:
+                    dim_size = dask_arr.shape[di]
+                    cs = min(tile_size, dim_size)
+                    rechunk_spec[di] = cs
+                    h = min(halo_map.get(ax, 0), dim_size // 2)
+                    overlap_depth[di] = h
+                    overlap_boundary[di] = 'reflect'
                 else:
-                    model_input = channel_slices[np.newaxis, :, :, :]
-                model_input = model_input.astype(np.float32)
+                    rechunk_spec[di] = -1
+                    overlap_depth[di] = 0
+                    overlap_boundary[di] = 'none'
 
-                result = predict(model=model, inputs=model_input)
-                output_key = list(result.members.keys())[0]
-                output_tensor = result.members[output_key]
-                output_arr = output_tensor.data.data
-                if hasattr(output_arr, 'numpy'):
-                    output_arr = output_arr.numpy()
-                output_arr = np.array(output_arr, dtype=np.float32)
+            dask_rechunked = dask_arr.rechunk(rechunk_spec).astype(np.float32)
 
-                while output_arr.ndim > 3 and output_arr.shape[0] == 1:
-                    output_arr = output_arr[0]
+            if c_ax_idx is not None and c_out > c_in:
+                pad_width = [(0, 0)] * ndim
+                pad_width[c_ax_idx] = (0, c_out - c_in)
+                dask_rechunked = da.pad(
+                    dask_rechunked, pad_width, mode='constant', constant_values=0
+                )
+                dask_rechunked = dask_rechunked.rechunk({c_ax_idx: c_out})
 
-                all_outputs.append(output_arr)
+            added_c_dim = False
+            if c_ax_idx is None:
+                insert_pos = 0
+                for di in range(ndim):
+                    if dim_to_ax[di] not in ('y', 'x', 'z'):
+                        insert_pos = di + 1
+                dask_rechunked = da.expand_dims(dask_rechunked, axis=insert_pos)
+                c_ax_idx = insert_pos
+                added_c_dim = True
+                ndim += 1
+                new_dim_to_ax = {}
+                for di in range(ndim):
+                    if di < insert_pos:
+                        new_dim_to_ax[di] = dim_to_ax.get(di, '?')
+                    elif di == insert_pos:
+                        new_dim_to_ax[di] = 'c'
+                    else:
+                        new_dim_to_ax[di] = dim_to_ax.get(di - 1, '?')
+                dim_to_ax = new_dim_to_ax
+                spatial_dim_indices = [d + 1 if d >= insert_pos else d for d in spatial_dim_indices]
+                non_spatial_non_c_dims = [d + 1 if d >= insert_pos else d for d in non_spatial_non_c_dims]
+                overlap_depth = {
+                    (k + 1 if k >= insert_pos else k): v for k, v in overlap_depth.items()
+                }
+                overlap_depth[insert_pos] = 0
+                overlap_boundary = {
+                    (k + 1 if k >= insert_pos else k): v for k, v in overlap_boundary.items()
+                }
+                overlap_boundary[insert_pos] = 'none'
 
-                if progress_callback and n_groups > 1:
-                    slice_progress = int(10 + (70 * (i + gi / n_groups) / total_paths))
-                    progress_callback.emit(slice_progress)
+                if c_out > 1:
+                    pad_width = [(0, 0)] * ndim
+                    pad_width[c_ax_idx] = (0, c_out - 1)
+                    dask_rechunked = da.pad(
+                        dask_rechunked, pad_width, mode='constant', constant_values=0
+                    )
+                    dask_rechunked = dask_rechunked.rechunk({c_ax_idx: c_out})
 
-            stacked = np.concatenate(all_outputs, axis=0)
+            _model = model
+            _bio_predict = bio_predict
+            _c_in = c_in
+            _c_out = c_out
+            _c_ax_idx = c_ax_idx
+            _spatial_dims = set(spatial_dim_indices)
+            _non_sc_dims = non_spatial_non_c_dims
 
-            if has_channel_in_input and out_channel_count and out_channel_count != n_channels_in:
-                new_leading = list(non_c_shape)
-                new_leading.insert(rel_c_idx, out_channel_count)
-                output_data = stacked.reshape(*new_leading, spatial_h, spatial_w)
-            else:
-                output_data = stacked.reshape(*leading_shape, spatial_h, spatial_w)
+            def predict_tile(block,
+                             _model=_model,
+                             _bio_predict=_bio_predict,
+                             _c_in=_c_in,
+                             _c_out=_c_out,
+                             _c_ax_idx=_c_ax_idx,
+                             _non_sc_dims=_non_sc_dims):
+                bshape = block.shape
+                bndim = len(bshape)
+                result = np.empty(bshape, dtype=np.float32)
 
-            out_axis_order = axis_order
-            out_unit_list = pyr.unit_list
+                if _non_sc_dims:
+                    iter_ranges = [range(bshape[d]) for d in _non_sc_dims]
+                    index_combos = list(itertools.product(*iter_ranges))
+                else:
+                    index_combos = [()]
+
+                for idx_tuple in index_combos:
+                    slc = [slice(None)] * bndim
+                    for d, val in zip(_non_sc_dims, idx_tuple):
+                        slc[d] = val
+
+                    sub = block[tuple(slc)]
+
+                    c_pos = _c_ax_idx - sum(1 for d in _non_sc_dims if d < _c_ax_idx)
+
+                    input_slc = [slice(None)] * sub.ndim
+                    input_slc[c_pos] = slice(0, _c_in)
+                    model_input = sub[tuple(input_slc)]
+
+                    model_input = model_input[np.newaxis, ...].astype(np.float32)
+
+                    pred = _bio_predict(model=_model, inputs=model_input)
+                    out_key = list(pred.members.keys())[0]
+                    out_arr = pred.members[out_key].data.data
+                    if hasattr(out_arr, 'numpy'):
+                        out_arr = out_arr.numpy()
+                    out_arr = np.array(out_arr, dtype=np.float32)
+
+                    out_arr = out_arr[0]
+
+                    out_slc = list(slc)
+                    out_slc[_c_ax_idx] = slice(None)
+                    result[tuple(out_slc)] = out_arr
+
+                return result
+
+            result_dask = da.map_overlap(
+                predict_tile,
+                dask_rechunked,
+                depth=overlap_depth,
+                boundary=overlap_boundary,
+                trim=True,
+                dtype=np.float32,
+                meta=np.array([], dtype=np.float32),
+            )
+
+            if added_c_dim and c_out == 1:
+                squeeze_slc = [slice(None)] * ndim
+                squeeze_slc[c_ax_idx] = 0
+                result_dask = result_dask[tuple(squeeze_slc)]
+                ndim -= 1
+
+            if c_ax_idx is not None and c_out < c_in and not added_c_dim:
+                trim_slc = [slice(None)] * ndim
+                trim_slc[c_ax_idx] = slice(0, c_out)
+                result_dask = result_dask[tuple(trim_slc)]
 
             if not output_pyr.has_axes:
-                output_pyr.parse_axes(out_axis_order, unit_list=out_unit_list)
+                output_pyr.parse_axes(axis_order, unit_list=pyr.unit_list)
 
             scale = pyr.get_scale(pth)
             translation = pyr.get_translation(pth)
             zarr_meta = pyr.array_meta[pth].copy()
-            zarr_meta['dtype'] = output_data.dtype
-            out_chunks = list(chunks) if chunks else list(output_data.shape)
-            while len(out_chunks) < output_data.ndim:
-                out_chunks.insert(0, 1)
-            out_chunks = tuple(min(c, s) for c, s in zip(out_chunks, output_data.shape))
-            zarr_meta['chunks'] = out_chunks
+            zarr_meta['dtype'] = np.float32
 
-            dask_output = da.from_array(output_data, chunks=out_chunks)
-            output_pyr.add_layer(dask_output, pth, scale, translation, zarr_meta=zarr_meta)
+            out_shape = list(dask_arr.shape)
+            if 'c' in axis_order and c_out != c_in:
+                orig_c_idx = axis_order.index('c')
+                out_shape[orig_c_idx] = c_out
+            out_chunks = []
+            for di in range(len(out_shape)):
+                ax = axis_order[di] if di < len(axis_order) else '?'
+                if ax in ('y', 'x') or (ax == 'z' and is_3d):
+                    out_chunks.append(min(tile_size, out_shape[di]))
+                else:
+                    out_chunks.append(out_shape[di])
+            zarr_meta['chunks'] = tuple(out_chunks)
+
+            output_pyr.add_layer(result_dask, pth, scale, translation, zarr_meta=zarr_meta)
 
             if progress_callback:
-                progress = int(10 + (70 * (i + 1) / total_paths))
+                progress = int(10 + (70 * (level_idx + 1) / total_paths))
                 progress_callback.emit(progress)
 
         if status_callback:
-            status_callback.emit("Saving ML inference output as OME-Zarr...")
+            status_callback.emit("Computing and saving lazily processed output as OME-Zarr...")
 
         if progress_callback:
             progress_callback.emit(85)
