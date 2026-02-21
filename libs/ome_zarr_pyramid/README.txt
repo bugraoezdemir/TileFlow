@@ -1,0 +1,1 @@
+A command line tool to perform basic operations such as reading, writing and filtering OME-Zarr data.
