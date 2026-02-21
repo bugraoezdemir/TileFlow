@@ -4,7 +4,7 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
-packages = ["arrow-cpp", "cairo", "ffmpeg-full", "freefont_ttf", "freetype", "ghostscript", "glibcLocales", "gobject-introspection", "gtk3", "lcms2", "libGL", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "pkg-config", "qhull", "qt5.qtbase", "qt5.qtsvg", "qt5.qttools", "tcl", "tk", "xorg.libX11", "xorg.libXext", "xorg.libXrender", "xorg.libxcb", "xorg.xcbutil", "xorg.xcbutilimage", "xorg.xcbutilkeysyms", "xorg.xcbutilrenderutil", "xorg.xcbutilwm", "xsimd", "zlib", "xvfb-run", "xorg.xorgserver"]
+packages = ["arrow-cpp", "cairo", "ffmpeg-full", "freefont_ttf", "freetype", "ghostscript", "glibcLocales", "gobject-introspection", "gtk3", "lcms2", "libGL", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "oneDNN", "openjpeg", "pkg-config", "qhull", "qt5.qtbase", "qt5.qtsvg", "qt5.qttools", "re2", "tcl", "tk", "xorg.libX11", "xorg.libXext", "xorg.libXrender", "xorg.libxcb", "xorg.xcbutil", "xorg.xcbutilimage", "xorg.xcbutilkeysyms", "xorg.xcbutilrenderutil", "xorg.xcbutilwm", "xorg.xorgserver", "xsimd", "xvfb-run", "zlib"]
 
 [workflows]
 runButton = "Project"

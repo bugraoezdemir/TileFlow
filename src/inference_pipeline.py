@@ -91,45 +91,170 @@ class InferencePipeline:
                 )
 
     def _run_with_bioimageio(self, output_path, progress_callback=None, status_callback=None):
-        import bioimageio.core
-        from bioimageio.core import load_resource_description
+        from bioimageio.core import load_description, predict
 
         model_id = self.model_info.get("id", self.model_info.get("nickname", ""))
         if status_callback:
-            status_callback.emit(f"Loading model '{model_id}' via bioimageio.core...")
+            status_callback.emit(f"Loading model '{model_id}' from BioImage Model Zoo...")
 
-        model = load_resource_description(model_id)
+        model = load_description(model_id)
 
         if progress_callback:
             progress_callback.emit(10)
 
+        model_name = getattr(model, 'name', model_id)
         if status_callback:
-            status_callback.emit("Creating prediction pipeline...")
+            status_callback.emit(f"Model loaded: {model_name}")
 
-        prediction_pipeline = bioimageio.core.create_prediction_pipeline(bioimageio_model=model)
-
-        def model_predict(block):
-            try:
-                result = bioimageio.core.prediction.predict(prediction_pipeline, block)
-                if isinstance(result, (list, tuple)):
-                    result = result[0]
-                if isinstance(result, np.ndarray):
-                    return result.astype(block.dtype)
-                return np.array(result).astype(block.dtype)
-            except Exception:
-                return block
+        input_axes = []
+        output_axes = []
+        if hasattr(model, 'inputs') and model.inputs:
+            for ax in model.inputs[0].axes:
+                input_axes.append((str(ax.id), str(ax.type)))
+        if hasattr(model, 'outputs') and model.outputs:
+            for ax in model.outputs[0].axes:
+                output_axes.append((str(ax.id), str(ax.type)))
 
         if status_callback:
-            status_callback.emit("Running chunk-based model inference on all resolution levels...")
+            status_callback.emit(f"Model axes - input: {[a[0] for a in input_axes]}, output: {[a[0] for a in output_axes]}")
 
-        result = self._run_chunk_processing(output_path, model_predict, progress_callback, status_callback)
+        out_channel_count = None
+        for ax_id, ax_type in output_axes:
+            if ax_type == 'channel':
+                for oax in model.outputs[0].axes:
+                    if str(oax.id) == ax_id and hasattr(oax, 'size') and isinstance(oax.size, int):
+                        out_channel_count = oax.size
+
+        pyr = self.input_pyramid
+        total_paths = len(pyr.resolution_paths)
+        axis_order = pyr.axis_order
+
+        output_pyr = Pyramid()
+
+        for i, pth in enumerate(pyr.resolution_paths):
+            if status_callback:
+                status_callback.emit(f"Running ML inference on resolution level {pth} ({i+1}/{total_paths})...")
+
+            layer = pyr.layers[pth]
+            chunks = pyr.array_meta[pth].get('chunks', None)
+
+            if isinstance(layer, zarr.Array):
+                input_data = np.array(layer)
+            elif isinstance(layer, da.Array):
+                input_data = layer.compute()
+            else:
+                input_data = np.array(layer)
+
+            spatial_h, spatial_w = input_data.shape[-2], input_data.shape[-1]
+
+            c_idx = axis_order.find('c') if 'c' in axis_order else -1
+            has_channel_in_input = c_idx >= 0
+
+            leading_shape = input_data.shape[:-2]
+            if has_channel_in_input:
+                rel_c_idx = c_idx
+                iter_axes = list(range(len(leading_shape)))
+                if rel_c_idx < len(leading_shape):
+                    iter_axes.remove(rel_c_idx)
+                    n_channels_in = leading_shape[rel_c_idx]
+                else:
+                    n_channels_in = 1
+                    iter_axes = list(range(len(leading_shape)))
+            else:
+                n_channels_in = 1
+                iter_axes = list(range(len(leading_shape)))
+
+            non_c_shape = tuple(leading_shape[j] for j in iter_axes)
+            n_iter = int(np.prod(non_c_shape)) if non_c_shape else 1
+
+            flat_data = input_data.reshape(-1, spatial_h, spatial_w)
+            steps = n_channels_in
+            n_groups = flat_data.shape[0] // steps
+
+            all_outputs = []
+            for gi in range(n_groups):
+                channel_slices = flat_data[gi * steps:(gi + 1) * steps]
+
+                if channel_slices.shape[0] == 1:
+                    model_input = channel_slices[np.newaxis, :, :, :]
+                else:
+                    model_input = channel_slices[np.newaxis, :, :, :]
+                model_input = model_input.astype(np.float32)
+
+                result = predict(model=model, inputs=model_input)
+                output_key = list(result.members.keys())[0]
+                output_tensor = result.members[output_key]
+                output_arr = output_tensor.data.data
+                if hasattr(output_arr, 'numpy'):
+                    output_arr = output_arr.numpy()
+                output_arr = np.array(output_arr, dtype=np.float32)
+
+                while output_arr.ndim > 3 and output_arr.shape[0] == 1:
+                    output_arr = output_arr[0]
+
+                all_outputs.append(output_arr)
+
+                if progress_callback and n_groups > 1:
+                    slice_progress = int(10 + (70 * (i + gi / n_groups) / total_paths))
+                    progress_callback.emit(slice_progress)
+
+            stacked = np.concatenate(all_outputs, axis=0)
+
+            if has_channel_in_input and out_channel_count and out_channel_count != n_channels_in:
+                new_leading = list(non_c_shape)
+                new_leading.insert(rel_c_idx, out_channel_count)
+                output_data = stacked.reshape(*new_leading, spatial_h, spatial_w)
+            else:
+                output_data = stacked.reshape(*leading_shape, spatial_h, spatial_w)
+
+            out_axis_order = axis_order
+            out_unit_list = pyr.unit_list
+
+            if not output_pyr.has_axes:
+                output_pyr.parse_axes(out_axis_order, unit_list=out_unit_list)
+
+            scale = pyr.get_scale(pth)
+            translation = pyr.get_translation(pth)
+            zarr_meta = pyr.array_meta[pth].copy()
+            zarr_meta['dtype'] = output_data.dtype
+            out_chunks = list(chunks) if chunks else list(output_data.shape)
+            while len(out_chunks) < output_data.ndim:
+                out_chunks.insert(0, 1)
+            out_chunks = tuple(min(c, s) for c, s in zip(out_chunks, output_data.shape))
+            zarr_meta['chunks'] = out_chunks
+
+            dask_output = da.from_array(output_data, chunks=out_chunks)
+            output_pyr.add_layer(dask_output, pth, scale, translation, zarr_meta=zarr_meta)
+
+            if progress_callback:
+                progress = int(10 + (70 * (i + 1) / total_paths))
+                progress_callback.emit(progress)
+
+        if status_callback:
+            status_callback.emit("Saving ML inference output as OME-Zarr...")
+
+        if progress_callback:
+            progress_callback.emit(85)
 
         try:
-            prediction_pipeline.close()
+            output_pyr.retag(pyr.tag)
         except Exception:
             pass
+        output_pyr.to_zarr(output_path, overwrite=True)
 
-        return result
+        if progress_callback:
+            progress_callback.emit(95)
+
+        self.output_pyramid = Pyramid()
+        self.output_pyramid.from_zarr(output_path)
+
+        if progress_callback:
+            progress_callback.emit(100)
+
+        if status_callback:
+            status_callback.emit("ML inference complete!")
+
+        return self.output_pyramid
 
     def _run_chunk_processing(self, output_path, process_fn, progress_callback=None,
                               status_callback=None, output_dtype=None):

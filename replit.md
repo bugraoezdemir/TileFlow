@@ -41,6 +41,9 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 - pyqtgraph (scientific image visualization)
 - ome_zarr_pyramid (OME-Zarr I/O, cloned from https://github.com/Euro-BioImaging/ome_zarr_pyramid)
 - zarr v2.x (required by ome_zarr_pyramid)
+- bioimageio.core (BioImage Model Zoo model loading and inference)
+- torch (PyTorch CPU, deep learning backend)
+- onnxruntime (ONNX inference backend)
 - dask (lazy array operations)
 - scipy (image filtering)
 - numpy, pandas, scikit-image, matplotlib
