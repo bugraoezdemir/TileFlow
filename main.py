@@ -2,6 +2,7 @@ import sys
 import os
 
 os.environ["QT_QPA_PLATFORM"] = "xcb"
+os.environ["DISPLAY"] = ":1"
 
 from PyQt5.QtWidgets import QApplication
 from PyQt5.QtGui import QFont
