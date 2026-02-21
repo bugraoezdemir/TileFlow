@@ -9,7 +9,7 @@ from ome_zarr_pyramid.core.pyramid import Pyramid
 from src.inference_pipeline import InferencePipeline
 
 
-def test_lazy_chunked_ml_model():
+def test_region_based_ml_model():
     input_path = "test_data/synthetic_cells.ome.zarr"
     output_path = "test_data/ml_model_output.ome.zarr"
 
@@ -19,12 +19,13 @@ def test_lazy_chunked_ml_model():
         create_test_ome_zarr()
 
     print("=" * 70)
-    print("TEST: Lazy Chunked ML Inference with dask map_overlap")
+    print("TEST: Region-Based ML Inference (no dask)")
     print("Model: affable-shark (NucleiSegmentationBoundaryModel)")
     print("  - Architecture: 2D U-Net")
     print("  - Input: batch, channel(1), y, x")
     print("  - Output: batch, channel(2), y, x  (halo=16)")
-    print("  - Strategy: rechunk spatial to tile_size, map_overlap with halo")
+    print("  - Strategy: region-based tiling with halo overlap")
+    print("  - Direct zarr I/O, no dask graph construction")
     print("=" * 70)
 
     print("\n1. Loading input OME-Zarr dataset...")
@@ -36,7 +37,7 @@ def test_lazy_chunked_ml_model():
         layer = pyr.layers[pth]
         print(f"   Level '{pth}': shape={layer.shape}, dtype={layer.dtype}")
 
-    print("\n2. Setting up inference pipeline with real BioImage Model Zoo model...")
+    print("\n2. Setting up inference pipeline...")
     pipeline = InferencePipeline()
     pipeline.set_input(pyr)
     pipeline.set_model({
@@ -46,7 +47,7 @@ def test_lazy_chunked_ml_model():
         "type": "model",
     })
 
-    print("\n3. Running lazy chunked ML model inference...")
+    print("\n3. Running region-based ML model inference...")
 
     class FakeSignal:
         def emit(self, val):
@@ -79,7 +80,7 @@ def test_lazy_chunked_ml_model():
 
     ref_output = np.array(output_pyr.layers[output_pyr.resolution_paths[0]])
     assert ref_output.dtype == np.float32, f"Expected float32 output, got {ref_output.dtype}"
-    assert ref_output.std() > 0, "Model output is constant - not producing meaningful predictions"
+    assert ref_output.std() > 0, "Model output is constant"
     print(f"   Model output has meaningful variation (std={ref_output.std():.4f})")
 
     if 'c' in pyr.axis_order:
@@ -94,18 +95,17 @@ def test_lazy_chunked_ml_model():
     for di, ax in enumerate(pyr.axis_order):
         if ax in ('y', 'x', 'z', 't'):
             assert in_shape[di] == out_shape[di], \
-                f"Spatial/temporal dim '{ax}' changed: {in_shape[di]} -> {out_shape[di]}"
+                f"Dim '{ax}' changed: {in_shape[di]} -> {out_shape[di]}"
     print("   Spatial dimensions preserved correctly!")
 
     print("\n" + "=" * 70)
-    print("TEST PASSED: Lazy chunked ML inference completed successfully!")
-    print(f"  - Data stayed lazy (dask arrays) until final save")
-    print(f"  - Spatial dims rechunked to tile size with halo overlap")
-    print(f"  - Model halo handled by dask map_overlap + trim")
-    print(f"  - Channel dimension change (1->2) handled via pre-padding")
+    print("TEST PASSED: Region-based ML inference works!")
+    print(f"  - Regions processed with halo overlap for clean stitching")
+    print(f"  - Results written directly to zarr (no dask overhead)")
+    print(f"  - Channel dim change (1->2) handled correctly")
     print(f"  - Output saved to: {output_path}")
     print("=" * 70)
 
 
 if __name__ == "__main__":
-    test_lazy_chunked_ml_model()
+    test_region_based_ml_model()
