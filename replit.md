@@ -56,6 +56,12 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 - The app runs as a VNC desktop application (QT_QPA_PLATFORM=xcb)
 
 ## Recent Changes
+- 2026-02-21: Region-based ML inference with direct zarr I/O
+  - Replaced dask map_overlap approach (caused graph construction timeouts) with direct region-based tiling
+  - Creates output zarr group, iterates over spatial regions with halo overlap, runs bioimageio model per region, trims halo, writes directly to zarr arrays
+  - Handles channel dimension changes (e.g., 1->2 for affable-shark) by writing OME-Zarr multiscales metadata directly
+  - Supports 2D models on tczyx data: iterates over non-spatial dims (t, z), processes (c, y, x) regions
+  - Successfully tested with affable-shark U-Net model across all resolution levels
 - 2025-02-21: Added built-in ML models, test dataset, and segmentation test
   - Added Cell Segmentation (Otsu + Watershed), Edge Detection (Sobel) as built-in models
   - Created synthetic cell test dataset generator (create_test_dataset.py)
