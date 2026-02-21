@@ -360,6 +360,14 @@ class InferencePipeline:
                 trim_slc[c_ax_idx] = slice(0, c_out)
                 result_dask = result_dask[tuple(trim_slc)]
 
+            if status_callback:
+                status_callback.emit(
+                    f"Computing tiles for level {pth} "
+                    f"(tile-by-tile via dask)..."
+                )
+
+            result_computed = result_dask.compute(scheduler='synchronous')
+
             if not output_pyr.has_axes:
                 output_pyr.parse_axes(axis_order, unit_list=pyr.unit_list)
 
@@ -368,10 +376,7 @@ class InferencePipeline:
             zarr_meta = pyr.array_meta[pth].copy()
             zarr_meta['dtype'] = np.float32
 
-            out_shape = list(dask_arr.shape)
-            if 'c' in axis_order and c_out != c_in:
-                orig_c_idx = axis_order.index('c')
-                out_shape[orig_c_idx] = c_out
+            out_shape = list(result_computed.shape)
             out_chunks = []
             for di in range(len(out_shape)):
                 ax = axis_order[di] if di < len(axis_order) else '?'
@@ -381,14 +386,15 @@ class InferencePipeline:
                     out_chunks.append(out_shape[di])
             zarr_meta['chunks'] = tuple(out_chunks)
 
-            output_pyr.add_layer(result_dask, pth, scale, translation, zarr_meta=zarr_meta)
+            result_as_dask = da.from_array(result_computed, chunks=tuple(out_chunks))
+            output_pyr.add_layer(result_as_dask, pth, scale, translation, zarr_meta=zarr_meta)
 
             if progress_callback:
                 progress = int(10 + (70 * (level_idx + 1) / total_paths))
                 progress_callback.emit(progress)
 
         if status_callback:
-            status_callback.emit("Computing and saving lazily processed output as OME-Zarr...")
+            status_callback.emit("Saving output as OME-Zarr...")
 
         if progress_callback:
             progress_callback.emit(85)
