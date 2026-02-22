@@ -2,7 +2,8 @@ import os
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QTabWidget,
     QFileDialog, QMessageBox, QStatusBar, QProgressBar, QAction,
-    QSplitter, QLabel, QGroupBox, QPushButton, QToolBar
+    QSplitter, QLabel, QGroupBox, QPushButton, QToolBar,
+    QCheckBox, QDoubleSpinBox
 )
 from PyQt5.QtCore import Qt, QThreadPool
 from PyQt5.QtGui import QIcon, QFont
@@ -69,6 +70,20 @@ class MainWindow(QMainWindow):
         for model_id, info in InferencePipeline.get_builtin_models().items():
             self.builtin_model_combo.addItem(info["name"], model_id)
         process_layout.addWidget(self.builtin_model_combo)
+
+        threshold_row = QHBoxLayout()
+        self.threshold_checkbox = QCheckBox("Binary output (threshold):")
+        self.threshold_checkbox.setChecked(False)
+        self.threshold_checkbox.toggled.connect(self._on_threshold_toggled)
+        threshold_row.addWidget(self.threshold_checkbox)
+        self.threshold_spin = QDoubleSpinBox()
+        self.threshold_spin.setRange(0.0, 1.0)
+        self.threshold_spin.setSingleStep(0.05)
+        self.threshold_spin.setValue(0.5)
+        self.threshold_spin.setDecimals(2)
+        self.threshold_spin.setEnabled(False)
+        threshold_row.addWidget(self.threshold_spin)
+        process_layout.addLayout(threshold_row)
 
         self.run_btn = QPushButton("Run Processing")
         self.run_btn.setEnabled(False)
@@ -268,6 +283,9 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Error", f"Failed to create sample dataset:\n{str(e)}")
             self.statusbar.showMessage("Failed to create sample dataset.")
 
+    def _on_threshold_toggled(self, checked):
+        self.threshold_spin.setEnabled(checked)
+
     def run_processing(self):
         if self.input_pyramid is None:
             QMessageBox.warning(self, "No Input", "Please load an OME-Zarr dataset first.")
@@ -290,6 +308,11 @@ class MainWindow(QMainWindow):
                 model = BUILTIN_MODELS["demo_gaussian"]
 
         self.pipeline.set_model(model)
+
+        if self.threshold_checkbox.isChecked():
+            self.pipeline.postprocess_threshold = self.threshold_spin.value()
+        else:
+            self.pipeline.postprocess_threshold = None
 
         output_path = QFileDialog.getExistingDirectory(
             self, "Select Output Directory",

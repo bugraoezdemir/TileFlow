@@ -33,6 +33,7 @@ class InferencePipeline:
         self.output_pyramid = None
         self.model_info = None
         self._model_loaded = False
+        self.postprocess_threshold = None
 
     def set_input(self, pyramid):
         self.input_pyramid = pyramid
@@ -436,6 +437,15 @@ class InferencePipeline:
             if progress_callback:
                 progress = int(10 + (70 * (level_idx + 1) / total_paths))
                 progress_callback.emit(progress)
+
+        if self.postprocess_threshold is not None:
+            if status_callback:
+                status_callback.emit(f"Applying threshold ({self.postprocess_threshold}) for binary output...")
+            for pth in pyr.resolution_paths:
+                arr = out_grp[pth]
+                data = arr[:]
+                binary = (data > self.postprocess_threshold).astype(np.float32)
+                arr[:] = binary
 
         if status_callback:
             status_callback.emit("Writing OME-Zarr metadata...")
