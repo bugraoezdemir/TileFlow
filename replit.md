@@ -27,8 +27,11 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 │   └── workers.py               # QRunnable workers for background threading
 ├── libs/
 │   └── ome_zarr_pyramid/        # Git clone (editable install) - push changes to its own repo
-├── create_test_dataset.py       # Synthetic cell OME-Zarr generator
+├── create_test_dataset.py       # Synthetic 2D cell OME-Zarr generator
+├── create_3d_dataset.py         # Synthetic 3D nuclei volume OME-Zarr generator
 ├── test_segmentation.py         # Headless segmentation test script
+├── test_bioimage_model.py       # 2D BioImage Model Zoo inference test (affable-shark)
+├── test_3d_model.py             # 3D BioImage Model Zoo inference test (emotional-cricket)
 ├── test_data/                   # Generated test datasets
 ├── pyproject.toml               # Python dependencies
 ├── .gitignore
@@ -56,6 +59,14 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 - The app runs as a VNC desktop application (QT_QPA_PLATFORM=xcb)
 
 ## Recent Changes
+- 2026-02-22: 3D volumetric model support with per-axis tile sizes
+  - Added create_3d_dataset.py: generates 3D synthetic nuclei volume (tczyx: 1x1x96x192x192) with 3-level pyramid
+  - Fixed _parse_model_metadata to handle both string axes format ('bczyx') and structured axis objects (SpaceInputAxis etc.)
+  - Per-axis tile_size_map for 3D models with non-uniform spatial dimensions (e.g., z=100, y=128, x=128)
+  - Fixed-shape model detection (tile_step=0) uses exact model input sizes
+  - Per-axis halo_map support (e.g., z=8, y=16, x=16) for proper 3D halo trimming
+  - Successfully tested with emotional-cricket (3D UNet, torchscript) on 3D volume
+  - Both 2D (affable-shark) and 3D (emotional-cricket) models pass end-to-end tests
 - 2026-02-21: Region-based ML inference with direct zarr I/O
   - Replaced dask map_overlap approach (caused graph construction timeouts) with direct region-based tiling
   - Creates output zarr group, iterates over spatial regions with halo overlap, runs bioimageio model per region, trims halo, writes directly to zarr arrays
@@ -83,8 +94,8 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 - ome_zarr_pyramid should maintain its own git history for independent pushes
 
 ## Next Steps
-- Install bioimageio.core for actual model inference
 - Add batch processing support
 - Advanced multi-dimensional visualization with viewport-based chunk streaming
 - Model parameter configuration interface
 - Training capabilities for fine-tuning pretrained models
+- Add more 3D model tests with different weight formats (pytorch_state_dict, onnx)
