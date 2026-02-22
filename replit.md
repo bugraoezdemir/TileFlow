@@ -59,6 +59,14 @@ A Python-based PyQt5 GUI application for AI-powered n-dimensional image processi
 - The app runs as a VNC desktop application (QT_QPA_PLATFORM=xcb)
 
 ## Recent Changes
+- 2026-02-22: ImplicitOutputShape support and broad model compatibility
+  - Fixed _parse_model_metadata to handle bioimageio v0.4 ImplicitOutputShape (reference_tensor, scale, offset lists)
+  - Models like powerful-fish, loyal-squid, thoughtful-turtle, noisy-fish now parse correctly
+  - Binary segmentation threshold: GUI checkbox + spinbox converts probability maps to 0/1
+  - Model loading uses nickname instead of DOI for bioimageio.core compatibility
+  - Removed silent fallback to demo filter; errors now surface properly to user
+  - Tested 11 working models (2D + 3D): affable-shark, emotional-cricket, passionate-t-rex, powerful-fish, loyal-squid, thoughtful-turtle, noisy-fish, loyal-parrot, conscientious-seashell, wild-whale, pioneering-rhino, laid-back-lobster
+  - Known incompatible: efficient-chipmunk (needs plantseg), joyful-deer (deprecated v0.4 ScaleLinearKwargs)
 - 2026-02-22: 3D volumetric model support with per-axis tile sizes
   - Added create_3d_dataset.py: generates 3D synthetic nuclei volume (tczyx: 1x1x96x192x192) with 3-level pyramid
   - Fixed _parse_model_metadata to handle both string axes format ('bczyx') and structured axis objects (SpaceInputAxis etc.)

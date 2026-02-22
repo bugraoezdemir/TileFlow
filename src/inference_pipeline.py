@@ -102,7 +102,17 @@ class InferencePipeline:
         in_axes_str = input_spec.axes if isinstance(input_spec.axes, str) else None
         out_axes_str = output_spec.axes if isinstance(output_spec.axes, str) else None
         in_shape = list(input_spec.shape) if hasattr(input_spec, 'shape') and input_spec.shape else []
-        out_shape = list(output_spec.shape) if hasattr(output_spec, 'shape') and output_spec.shape else []
+
+        out_shape_raw = output_spec.shape if hasattr(output_spec, 'shape') and output_spec.shape else None
+        out_shape = []
+        out_shape_implicit = False
+        if out_shape_raw is not None:
+            if hasattr(out_shape_raw, 'reference_tensor'):
+                out_shape_implicit = True
+                out_shape_scale = list(out_shape_raw.scale) if hasattr(out_shape_raw, 'scale') else []
+                out_shape_offset = list(out_shape_raw.offset) if hasattr(out_shape_raw, 'offset') else []
+            else:
+                out_shape = list(out_shape_raw)
 
         tile_size_map = {}
 
@@ -122,21 +132,32 @@ class InferencePipeline:
                         if h and h > 0:
                             halo_map[ch] = int(h)
 
+            def _safe_int(val):
+                if isinstance(val, (int, float)):
+                    return int(val)
+                return None
+
             c_in = 1
             c_out = 1
             if 'c' in in_axes_str and in_shape:
                 c_idx = in_axes_str.index('c')
                 if c_idx < len(in_shape):
-                    c_in = int(in_shape[c_idx])
-            if out_axes_str and 'c' in out_axes_str and out_shape:
+                    v = _safe_int(in_shape[c_idx])
+                    if v is not None:
+                        c_in = v
+            if out_axes_str and 'c' in out_axes_str:
                 c_idx = out_axes_str.index('c')
-                if c_idx < len(out_shape):
-                    c_out = int(out_shape[c_idx])
-            elif in_axes_str and out_shape and in_shape:
-                if 'c' in in_axes_str:
-                    c_idx = in_axes_str.index('c')
-                    if c_idx < len(out_shape):
-                        c_out = int(out_shape[c_idx])
+                if out_shape_implicit:
+                    if c_idx < len(out_shape_scale):
+                        s = out_shape_scale[c_idx]
+                        o = out_shape_offset[c_idx] if c_idx < len(out_shape_offset) else 0
+                        c_out = max(1, int(c_in * s + 2 * o))
+                elif out_shape and c_idx < len(out_shape):
+                    v = _safe_int(out_shape[c_idx])
+                    if v is not None:
+                        c_out = v
+            if c_out == 1 and c_in > 1:
+                c_out = c_in
 
             min_tile = 64
             tile_step = 16
