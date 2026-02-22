@@ -95,43 +95,111 @@ class InferencePipeline:
         input_spec = model.inputs[0]
         output_spec = model.outputs[0]
 
-        model_spatial_ids = set()
-        for ax in input_spec.axes:
-            if str(ax.type) == 'space':
-                model_spatial_ids.add(str(ax.id))
-        is_3d = 'z' in model_spatial_ids
+        in_axes_str = input_spec.axes if isinstance(input_spec.axes, str) else None
+        out_axes_str = output_spec.axes if isinstance(output_spec.axes, str) else None
+        in_shape = list(input_spec.shape) if hasattr(input_spec, 'shape') and input_spec.shape else []
+        out_shape = list(output_spec.shape) if hasattr(output_spec, 'shape') and output_spec.shape else []
 
-        halo_map = {}
-        for ax in output_spec.axes:
-            if str(ax.type) == 'space' and hasattr(ax, 'halo') and ax.halo:
-                halo_map[str(ax.id)] = int(ax.halo)
+        tile_size_map = {}
 
-        c_in = 1
-        c_out = 1
-        for ax in input_spec.axes:
-            if str(ax.type) == 'channel':
-                if hasattr(ax, 'size') and isinstance(ax.size, int):
-                    c_in = ax.size
-        for ax in output_spec.axes:
-            if str(ax.type) == 'channel':
-                if hasattr(ax, 'size') and isinstance(ax.size, int):
-                    c_out = ax.size
+        if in_axes_str:
+            spatial_chars = set()
+            for ch in in_axes_str:
+                if ch in ('x', 'y', 'z'):
+                    spatial_chars.add(ch)
+            model_spatial_ids = spatial_chars
+            is_3d = 'z' in spatial_chars
 
-        min_tile = 64
-        tile_step = 16
-        for ax in input_spec.axes:
-            if str(ax.type) == 'space':
-                sz = ax.size
-                if hasattr(sz, 'min'):
-                    min_tile = max(min_tile, sz.min)
-                if hasattr(sz, 'step') and sz.step:
-                    tile_step = max(tile_step, sz.step)
+            halo_map = {}
+            if hasattr(output_spec, 'halo') and output_spec.halo:
+                for i, ch in enumerate(out_axes_str or in_axes_str):
+                    if ch in spatial_chars and i < len(output_spec.halo):
+                        h = output_spec.halo[i]
+                        if h and h > 0:
+                            halo_map[ch] = int(h)
 
-        target_tile = 256
-        if target_tile < min_tile:
-            target_tile = min_tile
-        n_steps = max(0, (target_tile - min_tile) // tile_step)
-        tile_size = min_tile + n_steps * tile_step
+            c_in = 1
+            c_out = 1
+            if 'c' in in_axes_str and in_shape:
+                c_idx = in_axes_str.index('c')
+                if c_idx < len(in_shape):
+                    c_in = int(in_shape[c_idx])
+            if out_axes_str and 'c' in out_axes_str and out_shape:
+                c_idx = out_axes_str.index('c')
+                if c_idx < len(out_shape):
+                    c_out = int(out_shape[c_idx])
+            elif in_axes_str and out_shape and in_shape:
+                if 'c' in in_axes_str:
+                    c_idx = in_axes_str.index('c')
+                    if c_idx < len(out_shape):
+                        c_out = int(out_shape[c_idx])
+
+            min_tile = 64
+            tile_step = 16
+            fixed_shape = True
+            for i, ch in enumerate(in_axes_str):
+                if ch in spatial_chars and i < len(in_shape):
+                    sz = in_shape[i]
+                    if isinstance(sz, int):
+                        tile_size_map[ch] = sz
+                        min_tile = max(min_tile, sz)
+                    elif hasattr(sz, 'min'):
+                        fixed_shape = False
+                        min_tile = max(min_tile, sz.min)
+                        if hasattr(sz, 'step') and sz.step:
+                            tile_step = max(tile_step, sz.step)
+            if fixed_shape:
+                tile_step = 0
+
+        else:
+            model_spatial_ids = set()
+            for ax in input_spec.axes:
+                if str(ax.type) == 'space':
+                    model_spatial_ids.add(str(ax.id))
+            is_3d = 'z' in model_spatial_ids
+
+            halo_map = {}
+            for ax in output_spec.axes:
+                if str(ax.type) == 'space' and hasattr(ax, 'halo') and ax.halo:
+                    halo_map[str(ax.id)] = int(ax.halo)
+
+            c_in = 1
+            c_out = 1
+            for ax in input_spec.axes:
+                if str(ax.type) == 'channel':
+                    if hasattr(ax, 'size') and isinstance(ax.size, int):
+                        c_in = ax.size
+            for ax in output_spec.axes:
+                if str(ax.type) == 'channel':
+                    if hasattr(ax, 'size') and isinstance(ax.size, int):
+                        c_out = ax.size
+
+            min_tile = 64
+            tile_step = 16
+            fixed_shape = True
+            for ax in input_spec.axes:
+                if str(ax.type) == 'space':
+                    ax_id = str(ax.id)
+                    sz = ax.size
+                    if isinstance(sz, int):
+                        tile_size_map[ax_id] = sz
+                        min_tile = max(min_tile, sz)
+                    elif hasattr(sz, 'min'):
+                        fixed_shape = False
+                        min_tile = max(min_tile, sz.min)
+                        if hasattr(sz, 'step') and sz.step:
+                            tile_step = max(tile_step, sz.step)
+            if fixed_shape:
+                tile_step = 0
+
+        if tile_step > 0:
+            target_tile = 256
+            if target_tile < min_tile:
+                target_tile = min_tile
+            n_steps = max(0, (target_tile - min_tile) // tile_step)
+            tile_size = min_tile + n_steps * tile_step
+        else:
+            tile_size = min_tile
 
         return {
             'is_3d': is_3d,
@@ -139,6 +207,7 @@ class InferencePipeline:
             'c_in': c_in,
             'c_out': c_out,
             'tile_size': tile_size,
+            'tile_size_map': tile_size_map,
             'tile_step': tile_step,
             'model_spatial_ids': model_spatial_ids,
         }
@@ -170,15 +239,22 @@ class InferencePipeline:
         c_out = meta['c_out']
         tile_size = meta['tile_size']
         tile_step = meta['tile_step']
+        tile_size_map = meta.get('tile_size_map', {})
 
-        region_size = max(512, tile_size * 2)
-        n_steps = max(0, (region_size - tile_size) // (tile_step or 16))
-        region_size = tile_size + n_steps * (tile_step or 16)
+        region_size_map = {}
+        if tile_step > 0:
+            region_size = max(512, tile_size * 2)
+            n_steps = max(0, (region_size - tile_size) // tile_step)
+            region_size = tile_size + n_steps * tile_step
+        else:
+            region_size = tile_size
+            for ax_name, ax_tile in tile_size_map.items():
+                region_size_map[ax_name] = ax_tile
 
         if status_callback:
             status_callback.emit(
                 f"Inference config: {'3D' if is_3d else '2D'} model, "
-                f"region={region_size}, halo={halo_map}, channels {c_in}->{c_out}"
+                f"region={region_size_map or region_size}, halo={halo_map}, channels {c_in}->{c_out}"
             )
 
         if progress_callback:
@@ -233,10 +309,17 @@ class InferencePipeline:
             if c_ax_idx is not None:
                 out_shape[c_ax_idx] = c_out
 
+            def get_region_size_for_ax(ax_name):
+                if region_size_map and ax_name in region_size_map:
+                    return region_size_map[ax_name]
+                return region_size
+
             out_chunks = []
             for di in range(ndim):
                 if di in spatial_ax:
-                    out_chunks.append(min(region_size, out_shape[di]))
+                    ax_name = spatial_ax[di]
+                    rs = get_region_size_for_ax(ax_name)
+                    out_chunks.append(min(rs, out_shape[di]))
                 else:
                     out_chunks.append(out_shape[di])
             out_chunks = tuple(out_chunks)
@@ -256,7 +339,7 @@ class InferencePipeline:
 
             region_counts = []
             for i, sz in enumerate(spatial_sizes):
-                rs = min(region_size, sz)
+                rs = min(get_region_size_for_ax(spatial_labels[i]), sz)
                 n_regions = max(1, math.ceil(sz / rs))
                 region_counts.append(n_regions)
 
@@ -285,7 +368,7 @@ class InferencePipeline:
 
                     for si, sp_dim in enumerate(spatial_dims_sorted):
                         sz = spatial_sizes[si]
-                        rs = min(region_size, sz)
+                        rs = min(get_region_size_for_ax(spatial_labels[si]), sz)
                         h = min(halos[si], sz // 2)
                         ri = region_tuple[si]
 
