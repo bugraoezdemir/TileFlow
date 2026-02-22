@@ -77,18 +77,9 @@ class InferencePipeline:
                 result = self._run_with_bioimageio(output_path, progress_callback, status_callback)
                 return result
             except ImportError:
-                if status_callback:
-                    status_callback.emit("bioimageio.core not available. Running demo processing...")
-                return self._run_chunk_processing(
-                    output_path, self._demo_filter,
-                    progress_callback, status_callback
-                )
-            except Exception as e:
-                if status_callback:
-                    status_callback.emit(f"Model inference failed: {str(e)}. Falling back to demo.")
-                return self._run_chunk_processing(
-                    output_path, self._demo_filter,
-                    progress_callback, status_callback
+                raise RuntimeError(
+                    "bioimageio.core is not installed. "
+                    "Please install it to use BioImage Model Zoo models."
                 )
 
     @staticmethod
