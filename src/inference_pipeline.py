@@ -414,9 +414,18 @@ class InferencePipeline:
 
                     if c_ax_idx is not None:
                         c_pos_in_region = c_ax_idx - sum(1 for d in non_spatial_non_c if d < c_ax_idx)
-                        in_slc = [slice(None)] * region_data.ndim
-                        in_slc[c_pos_in_region] = slice(0, c_in)
-                        model_region = region_data[tuple(in_slc)]
+                        actual_c = region_data.shape[c_pos_in_region]
+                        if actual_c >= c_in:
+                            in_slc = [slice(None)] * region_data.ndim
+                            in_slc[c_pos_in_region] = slice(0, c_in)
+                            model_region = region_data[tuple(in_slc)]
+                        elif actual_c < c_in:
+                            reps = [1] * region_data.ndim
+                            reps[c_pos_in_region] = c_in
+                            tiled = np.tile(region_data, reps)
+                            in_slc = [slice(None)] * region_data.ndim
+                            in_slc[c_pos_in_region] = slice(0, c_in)
+                            model_region = tiled[tuple(in_slc)]
                         model_input = model_region[np.newaxis, ...].astype(np.float32)
                     else:
                         model_input = region_data[np.newaxis, np.newaxis, ...].astype(np.float32)
