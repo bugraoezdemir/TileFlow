@@ -76,11 +76,23 @@ class InferencePipeline:
             try:
                 result = self._run_with_bioimageio(output_path, progress_callback, status_callback)
                 return result
-            except ImportError:
+            except ImportError as e:
+                missing = str(e)
+                if "bioimageio" in missing:
+                    raise RuntimeError(
+                        "bioimageio.core is not installed. "
+                        "Please install it to use BioImage Model Zoo models."
+                    ) from e
                 raise RuntimeError(
-                    "bioimageio.core is not installed. "
-                    "Please install it to use BioImage Model Zoo models."
-                )
+                    f"Model requires a missing dependency: {missing}\n\n"
+                    f"This model cannot run in the current environment. "
+                    f"Try a different model."
+                ) from e
+            except Exception as e:
+                model_name = self.model_info.get("name", self.model_info.get("id", "unknown"))
+                raise RuntimeError(
+                    f"Failed to run model '{model_name}':\n{str(e)}"
+                ) from e
 
     @staticmethod
     def _parse_model_metadata(model):
@@ -211,7 +223,7 @@ class InferencePipeline:
         import shutil
         import copy
 
-        model_id = self.model_info.get("id", self.model_info.get("nickname", ""))
+        model_id = self.model_info.get("nickname", self.model_info.get("id", ""))
         if status_callback:
             status_callback.emit(f"Loading model '{model_id}' from BioImage Model Zoo...")
 
