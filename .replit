@@ -18,6 +18,10 @@ author = "agent"
 task = "workflow.run"
 args = "OME-Zarr AI Processor"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
 [[workflows.workflow]]
 name = "OME-Zarr AI Processor"
 author = "agent"
@@ -30,6 +34,26 @@ task = "shell.exec"
 args = "rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 2>/dev/null; Xvnc :1 -geometry 1280x720 -depth 24 -SecurityTypes None -rfbport 6000 &>/dev/null & sleep 2; DISPLAY=:1 fluxbox &>/dev/null & sleep 1; DISPLAY=:1 python main.py"
 waitForPort = 6000
 
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash start.sh"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
 [[ports]]
 localPort = 6000
 externalPort = 6000
+
+[[ports]]
+localPort = 8000
+externalPort = 8000
