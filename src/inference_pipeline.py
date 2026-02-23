@@ -691,42 +691,90 @@ class InferencePipeline:
                                 f"[DEBUG] Region data shape: {region_data.shape}, min: {region_data.min()}, max: {region_data.max()}"
                             )
 
-                            # Extract input channels for model (but keep region_data intact for output)
+                            model_input_axes = model_info['input_axes']
+                            if model_input_axes.startswith('b'):
+                                model_axes_no_batch = model_input_axes[1:]
+                            else:
+                                model_axes_no_batch = model_input_axes
+
                             channels_for_model = region_data
                             if c_ax_idx is not None and channels_for_model.ndim > 2:
-                                # Just take first c_in channels for model input
                                 slc = [slice(None)] * channels_for_model.ndim
                                 slc[c_ax_idx] = slice(
                                     0,
                                     min(c_in,
                                         channels_for_model.shape[c_ax_idx]))
-                                channels_for_model = channels_for_model[tuple(
-                                    slc)]
+                                channels_for_model = channels_for_model[tuple(slc)]
                                 print(
                                     f"[DEBUG] Channels extracted for model: {channels_for_model.shape}"
                                 )
 
-                            # Add batch dimension to channels for model
-                            if channels_for_model.ndim == 2:
-                                model_input = channels_for_model[
-                                    np.newaxis, np.newaxis, :, :]
-                            elif channels_for_model.ndim == 3:
-                                model_input = channels_for_model[np.newaxis,
-                                                                 ...]
+                            current_axes = []
+                            for ax_char in axis_order:
+                                if ax_char in ('y', 'x'):
+                                    current_axes.append(ax_char)
+                                elif ax_char == 'z' and z_start is not None:
+                                    current_axes.append('z')
+                                elif ax_char == 'c':
+                                    current_axes.append('c')
+
+                            tensor = channels_for_model
+
+                            model_needs_channel = 'c' in model_axes_no_batch
+                            has_channel = 'c' in current_axes
+
+                            if model_needs_channel and not has_channel:
+                                model_c_pos = list(model_axes_no_batch).index('c')
+                                tensor = np.expand_dims(tensor, axis=model_c_pos if model_c_pos <= tensor.ndim else -1)
+                                current_axes.insert(model_c_pos if model_c_pos <= len(current_axes) else len(current_axes), 'c')
+                                print(f"[DEBUG] Added channel dim, shape: {tensor.shape}, axes: {current_axes}")
+
+                            if not model_needs_channel and has_channel:
+                                c_idx_local = current_axes.index('c')
+                                if tensor.shape[c_idx_local] == 1:
+                                    tensor = np.squeeze(tensor, axis=c_idx_local)
+                                    current_axes.pop(c_idx_local)
+
+                            target_axes = list(model_axes_no_batch)
+
+                            if set(current_axes) == set(target_axes) and len(current_axes) == len(target_axes):
+                                if current_axes != target_axes:
+                                    perm = [current_axes.index(a) for a in target_axes]
+                                    tensor = np.transpose(tensor, perm)
+                                    print(f"[DEBUG] Transposed {current_axes} -> {target_axes}, shape: {tensor.shape}")
                             else:
-                                model_input = channels_for_model[np.newaxis,
-                                                                 ...]
+                                extra = [a for a in current_axes if a not in target_axes]
+                                for a in extra:
+                                    idx_e = current_axes.index(a)
+                                    if tensor.shape[idx_e] == 1:
+                                        tensor = np.squeeze(tensor, axis=idx_e)
+                                        current_axes.pop(idx_e)
 
-                            model_input = model_input.astype(np.float32)
+                                missing = [a for a in target_axes if a not in current_axes]
+                                for a in missing:
+                                    target_pos = target_axes.index(a)
+                                    insert_pos = min(target_pos, tensor.ndim)
+                                    tensor = np.expand_dims(tensor, axis=insert_pos)
+                                    current_axes.insert(insert_pos, a)
 
-                            # Pad for U-Net
-                            spatial_dims = list(range(2, model_input.ndim))
+                                if set(current_axes) == set(target_axes) and current_axes != target_axes:
+                                    perm = [current_axes.index(a) for a in target_axes]
+                                    tensor = np.transpose(tensor, perm)
+
+                                print(f"[DEBUG] Axes adjusted to {target_axes}, shape: {tensor.shape}")
+
+                            model_input = tensor[np.newaxis, ...].astype(np.float32)
+
+                            spatial_dims_for_pad = []
+                            for i, a in enumerate(model_axes_no_batch):
+                                if a in ('x', 'y', 'z'):
+                                    spatial_dims_for_pad.append(i + 1)
+
                             padded_input, pad_slices = _pad_for_unet(
-                                model_input, spatial_dims, divisor=32)
+                                model_input, spatial_dims_for_pad, divisor=32)
 
-                            # Run prediction
                             print(
-                                f"[DEBUG] Padded input shape: {padded_input.shape}, min: {padded_input.min()}, max: {padded_input.max()}"
+                                f"[DEBUG] data_axes={axis_order}, model_axes={model_input_axes}, padded shape: {padded_input.shape}"
                             )
                             pred = bio_predict(model=model,
                                                inputs=padded_input)
@@ -735,23 +783,46 @@ class InferencePipeline:
                             if hasattr(out_arr, 'numpy'):
                                 out_arr = out_arr.numpy()
                             out_arr = np.array(out_arr, dtype=np.float32)
-                            print(
-                                f"[DEBUG] Model output shape: {out_arr.shape}, min: {out_arr.min()}, max: {out_arr.max()}"
-                            )
+                            print(f"[DEBUG] Model output shape: {out_arr.shape}")
 
-                            # Remove batch dimension
                             out_arr = out_arr[0]
-                            print(
-                                f"[DEBUG] After removing batch: {out_arr.shape}, min: {out_arr.min()}, max: {out_arr.max()}"
-                            )
-
-                            # Remove padding
                             out_arr = out_arr[tuple(pad_slices[1:])]
-                            print(
-                                f"[DEBUG] After removing padding: {out_arr.shape}, min: {out_arr.min()}, max: {out_arr.max()}"
-                            )
+                            print(f"[DEBUG] After unpad: {out_arr.shape}")
 
-                            # Build write slice for this region
+                            if hasattr(model, 'outputs') and model.outputs:
+                                out_spec = model.outputs[0]
+                                if isinstance(out_spec.axes, str):
+                                    out_model_axes = out_spec.axes
+                                else:
+                                    out_model_axes = ''.join([str(ax.id) for ax in out_spec.axes])
+                                if out_model_axes.startswith('b'):
+                                    out_axes_nb = list(out_model_axes[1:])
+                                else:
+                                    out_axes_nb = list(out_model_axes)
+
+                                data_target = []
+                                for ax_char in axis_order:
+                                    if ax_char in ('y', 'x'):
+                                        data_target.append(ax_char)
+                                    elif ax_char == 'z' and z_start is not None:
+                                        data_target.append('z')
+                                    elif ax_char == 'c':
+                                        data_target.append('c')
+
+                                if 'c' in out_axes_nb and 'c' not in data_target:
+                                    c_idx_out = out_axes_nb.index('c')
+                                    if out_arr.shape[c_idx_out] == 1:
+                                        out_arr = np.squeeze(out_arr, axis=c_idx_out)
+                                        out_axes_nb.pop(c_idx_out)
+
+                                if 'c' not in out_axes_nb and 'c' in data_target:
+                                    data_target = [a for a in data_target if a != 'c']
+
+                                if set(out_axes_nb) == set(data_target) and out_axes_nb != data_target and len(out_axes_nb) == len(data_target):
+                                    perm = [out_axes_nb.index(a) for a in data_target]
+                                    out_arr = np.transpose(out_arr, perm)
+                                    print(f"[DEBUG] Output transposed {out_axes_nb} -> {data_target}, shape: {out_arr.shape}")
+
                             write_slc = [slice(None)] * ndim
                             if z_start is not None:
                                 write_slc[z_idx] = slice(z_start, z_end)
@@ -760,8 +831,7 @@ class InferencePipeline:
                             if x_start is not None:
                                 write_slc[x_idx] = slice(x_start, x_end)
 
-                            # Write the ORIGINAL region data (all channels) to output
-                            output_zarr[tuple(write_slc)] = region_data
+                            output_zarr[tuple(write_slc)] = out_arr
                             print(
                                 f"[DEBUG] Region {region_count} written successfully"
                             )
