@@ -3,6 +3,191 @@ import numpy as np
 import dask.array as da
 import zarr
 from ome_zarr_pyramid.core.pyramid import Pyramid
+from typing import Dict, Set, Tuple, List
+
+
+def _analyze_model_metadata(model):
+    """
+    Comprehensive analysis of model requirements.
+    Returns detailed spec of what model expects.
+    """
+    input_spec = model.inputs[0]
+    output_spec = model.outputs[0]
+
+    # Parse input axes
+    if isinstance(input_spec.axes, str):
+        input_axes = input_spec.axes
+    else:
+        input_axes = ''.join([str(ax.id) for ax in input_spec.axes])
+
+    # Extract spatial dimensions
+    spatial_axes = set()
+    for ch in input_axes:
+        if ch in ('x', 'y', 'z'):
+            spatial_axes.add(ch)
+
+    # Extract channel count
+    channels_in = 1
+    if isinstance(input_spec.axes, str):
+        if 'c' in input_axes:
+            c_idx = input_axes.index('c')
+            if hasattr(input_spec.shape, '__getitem__'):
+                channels_in = input_spec.shape[c_idx]
+    else:
+        for ax in input_spec.axes:
+            if str(ax.type) == 'channel' and hasattr(ax, 'size'):
+                channels_in = int(ax.size)
+
+    # Extract output channel count
+    channels_out = channels_in
+    if hasattr(output_spec, 'size') and isinstance(output_spec.size, int):
+        channels_out = int(output_spec.size)
+    else:
+        if isinstance(output_spec.axes, str):
+            out_axes = output_spec.axes
+        else:
+            out_axes = ''.join([str(ax.id) for ax in output_spec.axes])
+        if 'c' in out_axes and hasattr(output_spec, 'shape'):
+            c_idx = out_axes.index('c')
+            if hasattr(output_spec.shape, '__getitem__'):
+                channels_out = output_spec.shape[c_idx]
+
+    # Extract halos
+    halos = {}
+    if hasattr(output_spec, 'halo') and output_spec.halo:
+        if isinstance(output_spec.axes, str):
+            out_axes = output_spec.axes
+        else:
+            out_axes = ''.join([str(ax.id) for ax in output_spec.axes])
+        for i, ch in enumerate(out_axes):
+            if ch in spatial_axes and i < len(output_spec.halo):
+                h = output_spec.halo[i]
+                if h and h > 0:
+                    halos[ch] = int(h)
+
+    return {
+        'input_axes': input_axes,
+        'spatial_axes': spatial_axes,
+        'channels_in': int(channels_in),
+        'channels_out': int(channels_out),
+        'halos': halos,
+        'is_3d': 'z' in spatial_axes,
+    }
+
+
+def _analyze_input_data(pyramid):
+    """
+    Comprehensive analysis of input data structure.
+    Uses Pyramid.axis_order and metadata WITHOUT loading data (lazy).
+    """
+    # Get shape from pyramid metadata (lazy - no data loading)
+    root_path = pyramid.resolution_paths[0]
+    root_layer = pyramid.layers[root_path]
+
+    # Get shape without loading data - NEVER load full array
+    if not hasattr(root_layer, 'shape'):
+        raise RuntimeError(
+            f"Cannot determine shape of layer {root_path} - layer must be zarr.Array or dask.Array"
+        )
+
+    shape = root_layer.shape
+
+    ndim = len(shape)
+    axis_order = pyramid.axis_order
+
+    # Build axes_map from pyramid's axis_order (THE SOURCE OF TRUTH)
+    axes_map = {}
+    for i, axis_char in enumerate(axis_order):
+        if i < ndim:
+            axes_map[axis_char] = i
+
+    # Check if 3D: has all three spatial dimensions (z, y, x)
+    is_3d = ('z' in axes_map and 'y' in axes_map and 'x' in axes_map)
+
+    # Get spatial dims
+    spatial_dims = {}
+    for axis in ['z', 'y', 'x']:
+        if axis in axes_map:
+            idx = axes_map[axis]
+            spatial_dims[axis] = shape[idx]
+
+    # Get channel count
+    num_channels = 1
+    if 'c' in axes_map:
+        num_channels = shape[axes_map['c']]
+
+    return {
+        'data_shape': shape,
+        'num_dims': ndim,
+        'axes_map': axes_map,
+        'spatial_dims': spatial_dims,
+        'is_3d': is_3d,
+        'num_channels': num_channels,
+    }
+
+
+def _validate_compatibility(model_info, data_info):
+    """
+    Validate that model and data are compatible.
+    Returns list of errors (empty if compatible).
+    """
+    errors = []
+
+    # Check 3D compatibility
+    model_is_3d = model_info['is_3d']
+    data_is_3d = data_info['is_3d']
+
+    if model_is_3d and not data_is_3d:
+        errors.append("Model expects 3D but data is 2D")
+
+    # 2D model on 3D data is OK (will apply per-slice)
+
+    # Check channel compatibility
+    model_channels_in = model_info['channels_in']
+    data_channels = data_info['num_channels']
+
+    if model_channels_in != data_channels:
+        if model_channels_in == 1 and data_channels > 1:
+            pass  # Can use first channel
+        else:
+            errors.append(
+                f"Channel mismatch: model expects {model_channels_in} but data has {data_channels}"
+            )
+
+    return errors
+
+
+def _pad_for_unet(data, spatial_dim_indices, divisor=32):
+    """
+    Pad only spatial dimensions of data to be divisible by 'divisor'.
+    This ensures compatibility with U-Net architectures that downsample
+    by powers of 2.
+
+    Args:
+        data: Input array with arbitrary shape
+        spatial_dim_indices: List of dimension indices that are spatial (e.g., [2, 3] or [2, 3, 4])
+        divisor: Target divisibility (default 32 for 5-level U-Net, use 16 for 4-level)
+
+    Returns:
+        tuple: (padded_data, pad_slices) where pad_slices contains the slices
+               needed to crop the output back to original spatial size
+    """
+    pad_width = [(0, 0)] * data.ndim
+    pad_slices = [slice(None)] * data.ndim
+
+    # Pad only the spatial dimensions
+    for dim in spatial_dim_indices:
+        size = data.shape[dim]
+        if size % divisor != 0:
+            new_size = ((size + divisor - 1) // divisor) * divisor
+            pad_amount = new_size - size
+            pad_before = pad_amount // 2
+            pad_after = pad_amount - pad_before
+            pad_width[dim] = (pad_before, pad_after)
+            pad_slices[dim] = slice(pad_before, pad_before + size)
+
+    padded_data = np.pad(data, pad_width, mode='reflect')
+    return padded_data, pad_slices
 
 
 BUILTIN_MODELS = {
@@ -15,7 +200,8 @@ BUILTIN_MODELS = {
     "cell_segmentation": {
         "id": "cell_segmentation",
         "name": "Cell Segmentation (Otsu + Watershed)",
-        "description": "Segments cells using adaptive thresholding and watershed algorithm",
+        "description":
+        "Segments cells using adaptive thresholding and watershed algorithm",
         "type": "segmentation",
     },
     "edge_detection": {
@@ -28,12 +214,41 @@ BUILTIN_MODELS = {
 
 
 class InferencePipeline:
-    def __init__(self):
+
+    def __init__(self, region_memory_mb=512, device=None, num_threads=None):
+        """
+        Initialize inference pipeline.
+
+        Args:
+            region_memory_mb: Memory budget per region in MB (default 512 MB).
+            device: Device for inference ('cpu', 'cuda', 'mps', or None for auto-detect)
+            num_threads: Number of CPU threads for inference (default: all available)
+        """
         self.input_pyramid = None
         self.output_pyramid = None
         self.model_info = None
         self._model_loaded = False
         self.postprocess_threshold = None
+        self.region_memory_mb = region_memory_mb
+        self.num_threads = num_threads
+
+        # Set CPU thread limit if specified
+        if num_threads:
+            import torch
+            torch.set_num_threads(num_threads)
+
+        # Set device
+        if device is None:
+            import torch
+            if torch.cuda.is_available():
+                self.device = 'cuda'
+            elif hasattr(torch.backends,
+                         'mps') and torch.backends.mps.is_available():
+                self.device = 'mps'
+            else:
+                self.device = 'cpu'
+        else:
+            self.device = device
 
     def set_input(self, pyramid):
         self.input_pyramid = pyramid
@@ -45,7 +260,10 @@ class InferencePipeline:
     def get_builtin_models():
         return BUILTIN_MODELS
 
-    def run_inference(self, output_path, progress_callback=None, status_callback=None):
+    def run_inference(self,
+                      output_path,
+                      progress_callback=None,
+                      status_callback=None):
         if self.input_pyramid is None:
             raise ValueError("No input dataset loaded.")
         if self.model_info is None:
@@ -57,24 +275,25 @@ class InferencePipeline:
         model_id = self.model_info.get("id", "")
 
         if model_id == "cell_segmentation":
-            return self._run_chunk_processing(
-                output_path, self._cell_segmentation,
-                progress_callback, status_callback,
-                output_dtype=np.uint16
-            )
+            return self._run_chunk_processing(output_path,
+                                              self._cell_segmentation,
+                                              progress_callback,
+                                              status_callback,
+                                              output_dtype=np.uint16)
         elif model_id == "edge_detection":
-            return self._run_chunk_processing(
-                output_path, self._edge_detection,
-                progress_callback, status_callback
-            )
+            return self._run_chunk_processing(output_path,
+                                              self._edge_detection,
+                                              progress_callback,
+                                              status_callback)
         elif model_id == "demo_gaussian":
-            return self._run_chunk_processing(
-                output_path, self._demo_filter,
-                progress_callback, status_callback
-            )
+            return self._run_chunk_processing(output_path, self._demo_filter,
+                                              progress_callback,
+                                              status_callback)
         else:
             try:
-                result = self._run_with_bioimageio(output_path, progress_callback, status_callback)
+                result = self._run_with_bioimageio(output_path,
+                                                   progress_callback,
+                                                   status_callback)
                 return result
             except ImportError as e:
                 missing = str(e)
@@ -86,394 +305,504 @@ class InferencePipeline:
                 raise RuntimeError(
                     f"Model requires a missing dependency: {missing}\n\n"
                     f"This model cannot run in the current environment. "
-                    f"Try a different model."
-                ) from e
+                    f"Try a different model.") from e
             except Exception as e:
-                model_name = self.model_info.get("name", self.model_info.get("id", "unknown"))
+                model_name = self.model_info.get(
+                    "name", self.model_info.get("id", "unknown"))
                 raise RuntimeError(
-                    f"Failed to run model '{model_name}':\n{str(e)}"
-                ) from e
+                    f"Failed to run model '{model_name}':\n{str(e)}") from e
+
+    def _calculate_region_size(self, dtype_itemsize, is_3d):
+        """
+        Calculate region voxel size from memory budget.
+
+        Args:
+            dtype_itemsize: Bytes per element (e.g., 4 for float32)
+            is_3d: Whether data is 3D
+
+        Returns:
+            Region size in voxels per dimension
+        """
+        bytes_budget = self.region_memory_mb * 1024 * 1024
+        total_voxels = bytes_budget / dtype_itemsize
+
+        if is_3d:
+            # For 3D, use cube root to get voxels per dimension
+            region_size = int(round(total_voxels**(1 / 3)))
+        else:
+            # For 2D, use square root
+            region_size = int(round(total_voxels**(1 / 2)))
+
+        # Clamp to reasonable bounds
+        region_size = max(32, min(region_size, 512))
+        return region_size
 
     @staticmethod
     def _parse_model_metadata(model):
-        input_spec = model.inputs[0]
-        output_spec = model.outputs[0]
+        """Parse model metadata using comprehensive analysis."""
+        analysis = _analyze_model_metadata(model)
 
-        in_axes_str = input_spec.axes if isinstance(input_spec.axes, str) else None
-        out_axes_str = output_spec.axes if isinstance(output_spec.axes, str) else None
-        in_shape = list(input_spec.shape) if hasattr(input_spec, 'shape') and input_spec.shape else []
-
-        out_shape_raw = output_spec.shape if hasattr(output_spec, 'shape') and output_spec.shape else None
-        out_shape = []
-        out_shape_implicit = False
-        if out_shape_raw is not None:
-            if hasattr(out_shape_raw, 'reference_tensor'):
-                out_shape_implicit = True
-                out_shape_scale = list(out_shape_raw.scale) if hasattr(out_shape_raw, 'scale') else []
-                out_shape_offset = list(out_shape_raw.offset) if hasattr(out_shape_raw, 'offset') else []
-            else:
-                out_shape = list(out_shape_raw)
-
-        tile_size_map = {}
-
-        if in_axes_str:
-            spatial_chars = set()
-            for ch in in_axes_str:
-                if ch in ('x', 'y', 'z'):
-                    spatial_chars.add(ch)
-            model_spatial_ids = spatial_chars
-            is_3d = 'z' in spatial_chars
-
-            halo_map = {}
-            if hasattr(output_spec, 'halo') and output_spec.halo:
-                for i, ch in enumerate(out_axes_str or in_axes_str):
-                    if ch in spatial_chars and i < len(output_spec.halo):
-                        h = output_spec.halo[i]
-                        if h and h > 0:
-                            halo_map[ch] = int(h)
-
-            def _safe_int(val):
-                if isinstance(val, (int, float)):
-                    return int(val)
-                return None
-
-            c_in = 1
-            c_out = 1
-            if 'c' in in_axes_str and in_shape:
-                c_idx = in_axes_str.index('c')
-                if c_idx < len(in_shape):
-                    v = _safe_int(in_shape[c_idx])
-                    if v is not None:
-                        c_in = v
-            if out_axes_str and 'c' in out_axes_str:
-                c_idx = out_axes_str.index('c')
-                if out_shape_implicit:
-                    if c_idx < len(out_shape_scale):
-                        s = out_shape_scale[c_idx]
-                        o = out_shape_offset[c_idx] if c_idx < len(out_shape_offset) else 0
-                        c_out = max(1, int(c_in * s + 2 * o))
-                elif out_shape and c_idx < len(out_shape):
-                    v = _safe_int(out_shape[c_idx])
-                    if v is not None:
-                        c_out = v
-            if c_out == 1 and c_in > 1:
-                c_out = c_in
-
-            min_tile = 64
-            tile_step = 16
-            fixed_shape = True
-            for i, ch in enumerate(in_axes_str):
-                if ch in spatial_chars and i < len(in_shape):
-                    sz = in_shape[i]
-                    if isinstance(sz, int):
-                        tile_size_map[ch] = sz
-                        min_tile = max(min_tile, sz)
-                    elif hasattr(sz, 'min'):
-                        fixed_shape = False
-                        min_tile = max(min_tile, sz.min)
-                        if hasattr(sz, 'step') and sz.step:
-                            tile_step = max(tile_step, sz.step)
-            if fixed_shape:
-                tile_step = 0
-
-        else:
-            model_spatial_ids = set()
-            for ax in input_spec.axes:
-                if str(ax.type) == 'space':
-                    model_spatial_ids.add(str(ax.id))
-            is_3d = 'z' in model_spatial_ids
-
-            halo_map = {}
-            for ax in output_spec.axes:
-                if str(ax.type) == 'space' and hasattr(ax, 'halo') and ax.halo:
-                    halo_map[str(ax.id)] = int(ax.halo)
-
-            c_in = 1
-            c_out = 1
-            for ax in input_spec.axes:
-                if str(ax.type) == 'channel':
-                    if hasattr(ax, 'size') and isinstance(ax.size, int):
-                        c_in = ax.size
-            for ax in output_spec.axes:
-                if str(ax.type) == 'channel':
-                    if hasattr(ax, 'size') and isinstance(ax.size, int):
-                        c_out = ax.size
-
-            min_tile = 64
-            tile_step = 16
-            fixed_shape = True
-            for ax in input_spec.axes:
-                if str(ax.type) == 'space':
-                    ax_id = str(ax.id)
-                    sz = ax.size
-                    if isinstance(sz, int):
-                        tile_size_map[ax_id] = sz
-                        min_tile = max(min_tile, sz)
-                    elif hasattr(sz, 'min'):
-                        fixed_shape = False
-                        min_tile = max(min_tile, sz.min)
-                        if hasattr(sz, 'step') and sz.step:
-                            tile_step = max(tile_step, sz.step)
-            if fixed_shape:
-                tile_step = 0
-
-        if tile_step > 0:
-            target_tile = 256
-            if target_tile < min_tile:
-                target_tile = min_tile
-            n_steps = max(0, (target_tile - min_tile) // tile_step)
-            tile_size = min_tile + n_steps * tile_step
-        else:
-            tile_size = min_tile
-
+        # Return in legacy format for compatibility
         return {
-            'is_3d': is_3d,
-            'halo_map': halo_map,
-            'c_in': c_in,
-            'c_out': c_out,
-            'tile_size': tile_size,
-            'tile_size_map': tile_size_map,
-            'tile_step': tile_step,
-            'model_spatial_ids': model_spatial_ids,
+            'is_3d': analysis['is_3d'],
+            'halo_map': analysis['halos'],
+            'c_in': analysis['channels_in'],
+            'c_out': analysis['channels_out'],
+            'tile_size': 64,
+            'tile_size_map': {},
+            'tile_step': 16,
+            'model_spatial_ids': analysis['spatial_axes'],
         }
 
-    def _run_with_bioimageio(self, output_path, progress_callback=None, status_callback=None):
+    def _run_with_bioimageio(self,
+                             output_path,
+                             progress_callback=None,
+                             status_callback=None):
         from bioimageio.core import load_description, predict as bio_predict
         import itertools
         import math
         import shutil
         import copy
 
-        model_id = self.model_info.get("nickname", self.model_info.get("id", ""))
+        model_id = self.model_info.get("nickname",
+                                       self.model_info.get("id", ""))
+
+        # STEP 1: ANALYZE MODEL
         if status_callback:
-            status_callback.emit(f"Loading model '{model_id}' from BioImage Model Zoo...")
+            status_callback.emit(
+                f"[Step 1/5] Loading and analyzing model '{model_id}'...")
+            status_callback.emit(f"  Device: {self.device}")
 
         model = load_description(model_id)
 
-        if progress_callback:
-            progress_callback.emit(5)
+        available_runtimes = []
+        missing_runtimes = []
+        try:
+            import torch
+            available_runtimes.append("pytorch")
+        except ImportError:
+            missing_runtimes.append("pytorch (pip install torch)")
+        try:
+            import onnxruntime
+            available_runtimes.append("onnx")
+        except ImportError:
+            missing_runtimes.append("onnx (pip install onnxruntime)")
+        try:
+            import tensorflow
+            available_runtimes.append("tensorflow")
+        except ImportError:
+            missing_runtimes.append("tensorflow (pip install tensorflow)")
 
-        model_name = getattr(model, 'name', model_id)
-        if status_callback:
-            status_callback.emit(f"Model loaded: {model_name}")
+        if hasattr(model, 'weights'):
+            weight_formats = {}
+            for fmt_name, fmt_val in model.weights:
+                if fmt_val is not None:
+                    weight_formats[fmt_name] = fmt_val
 
-        meta = self._parse_model_metadata(model)
-        is_3d = meta['is_3d']
-        halo_map = meta['halo_map']
-        c_in = meta['c_in']
-        c_out = meta['c_out']
-        tile_size = meta['tile_size']
-        tile_step = meta['tile_step']
-        tile_size_map = meta.get('tile_size_map', {})
+            if not weight_formats:
+                raise RuntimeError(
+                    f"Model '{model_id}' has no weight files available."
+                )
 
-        region_size_map = {}
-        if tile_step > 0:
-            region_size = max(512, tile_size * 2)
-            n_steps = max(0, (region_size - tile_size) // tile_step)
-            region_size = tile_size + n_steps * tile_step
-        else:
-            region_size = tile_size
-            for ax_name, ax_tile in tile_size_map.items():
-                region_size_map[ax_name] = ax_tile
+            format_to_runtime = {
+                'pytorch_state_dict': 'pytorch',
+                'torchscript': 'pytorch',
+                'onnx': 'onnx',
+                'tensorflow_saved_model_bundle': 'tensorflow',
+                'keras_hdf5': 'tensorflow',
+                'tensorflow_js': 'tensorflow',
+            }
+
+            needed_runtimes = set()
+            for fmt in weight_formats:
+                rt = format_to_runtime.get(fmt, fmt)
+                needed_runtimes.add(rt)
+
+            compatible = needed_runtimes & set(available_runtimes)
+            if not compatible:
+                fmt_list = ", ".join(weight_formats.keys())
+                needed_list = ", ".join(sorted(needed_runtimes))
+                avail_list = ", ".join(available_runtimes) if available_runtimes else "none"
+                raise RuntimeError(
+                    f"Model '{model.name if hasattr(model, 'name') else model_id}' "
+                    f"requires weight format(s): {fmt_list}\n"
+                    f"These need runtime(s): {needed_list}\n"
+                    f"Available in this environment: {avail_list}\n\n"
+                    f"To fix this, either:\n"
+                    f"  - Install the required runtime (e.g. pip install tensorflow)\n"
+                    f"  - Choose a model that has PyTorch or ONNX weights"
+                )
+
+            if status_callback:
+                status_callback.emit(
+                    f"  Weight formats: {', '.join(weight_formats.keys())}")
+                status_callback.emit(
+                    f"  Compatible runtime: {', '.join(sorted(compatible))}")
+
+        model_info = _analyze_model_metadata(model)
 
         if status_callback:
             status_callback.emit(
-                f"Inference config: {'3D' if is_3d else '2D'} model, "
-                f"region={region_size_map or region_size}, halo={halo_map}, channels {c_in}->{c_out}"
-            )
+                f"  Model: {model.name if hasattr(model, 'name') else model_id}\n"
+                f"  Input axes: {model_info['input_axes']}\n"
+                f"  Spatial axes: {model_info['spatial_axes']}\n"
+                f"  Channels: {model_info['channels_in']} → {model_info['channels_out']}\n"
+                f"  3D: {model_info['is_3d']}\n"
+                f"  Halos: {model_info['halos']}")
 
         if progress_callback:
             progress_callback.emit(10)
 
+        # STEP 2: ANALYZE INPUT DATA
+        if status_callback:
+            status_callback.emit(
+                f"[Step 2/5] Analyzing input data structure...")
+
         pyr = self.input_pyramid
+        data_info = _analyze_input_data(pyr)
+
+        if status_callback:
+            status_callback.emit(
+                f"  Data shape: {data_info['data_shape']}\n"
+                f"  Spatial dims: {data_info['spatial_dims']}\n"
+                f"  Channels: {data_info['num_channels']}\n"
+                f"  3D: {data_info['is_3d']}\n"
+                f"  Axes inferred: {data_info['axes_map']}")
+
+        if progress_callback:
+            progress_callback.emit(15)
+
+        # STEP 3: VALIDATE COMPATIBILITY
+        if status_callback:
+            status_callback.emit(
+                f"[Step 3/5] Validating model-data compatibility...")
+
+        errors = _validate_compatibility(model_info, data_info)
+        if errors:
+            error_msg = "COMPATIBILITY ERRORS:\n" + "\n".join(f"  - {e}"
+                                                              for e in errors)
+            if status_callback:
+                status_callback.emit(error_msg)
+            raise RuntimeError(error_msg)
+
+        if status_callback:
+            status_callback.emit("  ✓ Model and data are compatible")
+
+        if progress_callback:
+            progress_callback.emit(20)
+
+        # STEP 4: PREPARE INFERENCE STRATEGY
+        if status_callback:
+            status_callback.emit(f"[Step 4/5] Preparing inference strategy...")
+
+        is_3d = model_info['is_3d']
+        halo_map = model_info['halos']
+        c_in = model_info['channels_in']
+        c_out = model_info['channels_out']
+
+        # Calculate region size from memory budget if provided, otherwise use default
+        if self.region_memory_mb:
+            # Get dtype from input
+            input_shape = self.input_pyramid.shape
+            dtype_itemsize = 4  # float32 default
+            region_size = self._calculate_region_size(dtype_itemsize, is_3d)
+        else:
+            # Default region size
+            region_size = 128
+
+        if status_callback:
+            strategy_msg = (
+                f"  Region size: {region_size}\n"
+                f"  Will process in regions to keep memory ~{self.region_memory_mb}MB per region\n"
+                f"  {'Applying 2D model slice-by-slice' if not is_3d and data_info['is_3d'] else 'Direct processing'}"
+            )
+            status_callback.emit(strategy_msg)
+
+        if progress_callback:
+            progress_callback.emit(25)
+
+        # STEP 5: EXECUTE INFERENCE
+        if status_callback:
+            status_callback.emit(
+                f"[Step 5/5] Running inference on all pyramid levels...")
+
+        # Prepare output
         total_paths = len(pyr.resolution_paths)
         axis_order = pyr.axis_order
 
         if os.path.exists(output_path):
             shutil.rmtree(output_path)
         out_grp = zarr.open_group(output_path, mode='w')
-
         multiscales_datasets = []
 
         for level_idx, pth in enumerate(pyr.resolution_paths):
             if status_callback:
                 status_callback.emit(
-                    f"Region-based inference on level {pth} "
-                    f"({level_idx+1}/{total_paths})..."
-                )
+                    f"  Processing level {level_idx + 1}/{total_paths}: {pth}")
 
+            print(
+                f"\n[DEBUG] Processing level {level_idx + 1}/{total_paths}: {pth}"
+            )
+
+            # Get input layer at this resolution level
             layer = pyr.layers[pth]
             if isinstance(layer, zarr.Array):
                 input_arr = layer
+                input_chunks = layer.chunks
             elif isinstance(layer, da.Array):
                 input_arr = np.array(layer)
+                input_chunks = layer.chunks
             else:
                 input_arr = np.array(layer)
+                input_chunks = None
 
-            ndim = len(input_arr.shape)
             input_shape = input_arr.shape
+            ndim = len(input_shape)
 
-            dim_to_ax = {}
-            for di in range(ndim):
-                dim_to_ax[di] = axis_order[di] if di < len(axis_order) else '?'
+            print(f"[DEBUG] Input shape: {input_shape}, ndim: {ndim}")
+            print(f"[DEBUG] axis_order: {axis_order}")
 
-            c_ax_idx = None
-            spatial_ax = {}
-            non_spatial_non_c = []
+            # Initialize output array with same shape as input (but c_out channels)
+            output_shape = list(input_shape)
+            c_ax_idx = data_info['axes_map'].get(
+                'c') if data_info['axes_map'] else None
 
-            for di in range(ndim):
-                ax = dim_to_ax[di]
-                if ax == 'c':
-                    c_ax_idx = di
-                elif ax in ('y', 'x') or (ax == 'z' and is_3d):
-                    spatial_ax[di] = ax
-                else:
-                    non_spatial_non_c.append(di)
+            print(
+                f"[DEBUG] c_ax_idx: {c_ax_idx}, axes_map: {data_info['axes_map']}"
+            )
+            print(
+                f"[DEBUG] c_out: {c_out}, is_3d: {is_3d}, data_is_3d: {data_info['is_3d']}"
+            )
 
-            out_shape = list(input_shape)
-            if c_ax_idx is not None:
-                out_shape[c_ax_idx] = c_out
-
-            def get_region_size_for_ax(ax_name):
-                if region_size_map and ax_name in region_size_map:
-                    return region_size_map[ax_name]
-                return region_size
-
-            out_chunks = []
-            for di in range(ndim):
-                if di in spatial_ax:
-                    ax_name = spatial_ax[di]
-                    rs = get_region_size_for_ax(ax_name)
-                    out_chunks.append(min(rs, out_shape[di]))
-                else:
-                    out_chunks.append(out_shape[di])
-            out_chunks = tuple(out_chunks)
+            # Use reasonable chunk sizes
+            if input_chunks:
+                output_chunks = list(input_chunks)
+                if c_ax_idx is not None:
+                    output_chunks[c_ax_idx] = min(output_chunks[c_ax_idx],
+                                                  c_out)
+                output_chunks = tuple(output_chunks)
+            else:
+                output_chunks = tuple(output_shape)
 
             output_zarr = out_grp.create_dataset(
                 pth,
-                shape=tuple(out_shape),
-                chunks=out_chunks,
+                shape=tuple(output_shape),
+                chunks=output_chunks,
                 dtype=np.float32,
                 overwrite=True,
             )
 
-            spatial_dims_sorted = sorted(spatial_ax.keys())
-            spatial_sizes = [input_shape[di] for di in spatial_dims_sorted]
-            spatial_labels = [spatial_ax[di] for di in spatial_dims_sorted]
-            halos = [halo_map.get(spatial_labels[i], 0) for i in range(len(spatial_dims_sorted))]
+            # Build map of dimension indices to axes
+            dim_to_ax = {
+                i: axis_order[i]
+                for i in range(min(ndim, len(axis_order)))
+            }
 
-            region_counts = []
-            for i, sz in enumerate(spatial_sizes):
-                rs = min(get_region_size_for_ax(spatial_labels[i]), sz)
-                n_regions = max(1, math.ceil(sz / rs))
-                region_counts.append(n_regions)
+            # Process the data using region-based tiling to keep memory bounded
+            # Break spatial dimensions into ~1-2GB regions
+            try:
+                import math
 
-            total_regions = 1
-            for rc in region_counts:
-                total_regions *= rc
+                # Determine region sizes for each spatial dimension
+                spatial_axes_list = []
+                for axis_char in ['z', 'y', 'x']:
+                    if axis_char in data_info['axes_map']:
+                        spatial_axes_list.append(
+                            (axis_char, data_info['axes_map'][axis_char]))
 
-            non_sc_sizes = [input_shape[di] for di in non_spatial_non_c]
+                print(f"[DEBUG] Spatial axes: {spatial_axes_list}")
 
-            iter_combos = list(itertools.product(*[range(s) for s in non_sc_sizes])) if non_sc_sizes else [()]
-            total_frames = len(iter_combos)
+                # Simple tiling: break each spatial dimension into regions
+                region_sizes = {}
+                for axis_char, axis_idx in spatial_axes_list:
+                    region_sizes[
+                        axis_char] = region_size  # Use calculated region size
 
-            region_combos = list(itertools.product(*[range(rc) for rc in region_counts]))
-            total_work = total_frames * total_regions
-            work_done = 0
+                print(f"[DEBUG] Region sizes: {region_sizes}")
 
-            for frame_tuple in iter_combos:
-                for region_tuple in region_combos:
-                    read_slc = [slice(None)] * ndim
-                    write_slc = [slice(None)] * ndim
-                    trim_slices = []
+                # Generate all region coordinates
+                z_ranges = []
+                y_ranges = []
+                x_ranges = []
 
-                    for d_val, d_idx in zip(frame_tuple, non_spatial_non_c):
-                        read_slc[d_idx] = d_val
-                        write_slc[d_idx] = d_val
+                if 'z' in data_info['axes_map']:
+                    z_idx = data_info['axes_map']['z']
+                    z_size = input_shape[z_idx]
+                    for z_start in range(0, z_size,
+                                         region_sizes.get('z', z_size)):
+                        z_end = min(z_start + region_sizes.get('z', z_size),
+                                    z_size)
+                        z_ranges.append((z_start, z_end))
+                else:
+                    z_ranges = [(None, None)]
 
-                    for si, sp_dim in enumerate(spatial_dims_sorted):
-                        sz = spatial_sizes[si]
-                        rs = min(get_region_size_for_ax(spatial_labels[si]), sz)
-                        h = min(halos[si], sz // 2)
-                        ri = region_tuple[si]
+                if 'y' in data_info['axes_map']:
+                    y_idx = data_info['axes_map']['y']
+                    y_size = input_shape[y_idx]
+                    for y_start in range(0, y_size,
+                                         region_sizes.get('y', y_size)):
+                        y_end = min(y_start + region_sizes.get('y', y_size),
+                                    y_size)
+                        y_ranges.append((y_start, y_end))
+                else:
+                    y_ranges = [(None, None)]
 
-                        start = ri * rs
-                        end = min(start + rs, sz)
+                if 'x' in data_info['axes_map']:
+                    x_idx = data_info['axes_map']['x']
+                    x_size = input_shape[x_idx]
+                    for x_start in range(0, x_size,
+                                         region_sizes.get('x', x_size)):
+                        x_end = min(x_start + region_sizes.get('x', x_size),
+                                    x_size)
+                        x_ranges.append((x_start, x_end))
+                else:
+                    x_ranges = [(None, None)]
 
-                        read_start = max(0, start - h)
-                        read_end = min(sz, end + h)
+                total_regions = len(z_ranges) * len(y_ranges) * len(x_ranges)
+                region_count = 0
 
-                        trim_left = start - read_start
-                        trim_right = read_end - end
+                print(f"[DEBUG] Total regions to process: {total_regions}")
 
-                        read_slc[sp_dim] = slice(read_start, read_end)
-                        write_slc[sp_dim] = slice(start, end)
-                        trim_slices.append((trim_left, trim_right, read_end - read_start))
+                # Process each region
+                for z_start, z_end in z_ranges:
+                    for y_start, y_end in y_ranges:
+                        for x_start, x_end in x_ranges:
+                            region_count += 1
+                            print(
+                                f"[DEBUG] Processing region {region_count}/{total_regions}: Z({z_start}:{z_end}) Y({y_start}:{y_end}) X({x_start}:{x_end})"
+                            )
 
-                    region_data = np.array(input_arr[tuple(read_slc)]).astype(np.float32)
+                            # Build slices for this region
+                            read_slc = [slice(None)] * ndim
+                            if z_start is not None:
+                                z_idx = data_info['axes_map']['z']
+                                read_slc[z_idx] = slice(z_start, z_end)
+                            if y_start is not None:
+                                y_idx = data_info['axes_map']['y']
+                                read_slc[y_idx] = slice(y_start, y_end)
+                            if x_start is not None:
+                                x_idx = data_info['axes_map']['x']
+                                read_slc[x_idx] = slice(x_start, x_end)
 
-                    if c_ax_idx is not None:
-                        c_pos_in_region = c_ax_idx - sum(1 for d in non_spatial_non_c if d < c_ax_idx)
-                        actual_c = region_data.shape[c_pos_in_region]
-                        if actual_c >= c_in:
-                            in_slc = [slice(None)] * region_data.ndim
-                            in_slc[c_pos_in_region] = slice(0, c_in)
-                            model_region = region_data[tuple(in_slc)]
-                        elif actual_c < c_in:
-                            reps = [1] * region_data.ndim
-                            reps[c_pos_in_region] = c_in
-                            tiled = np.tile(region_data, reps)
-                            in_slc = [slice(None)] * region_data.ndim
-                            in_slc[c_pos_in_region] = slice(0, c_in)
-                            model_region = tiled[tuple(in_slc)]
-                        model_input = model_region[np.newaxis, ...].astype(np.float32)
-                    else:
-                        model_input = region_data[np.newaxis, np.newaxis, ...].astype(np.float32)
+                            # Load this region only
+                            region_data = np.array(
+                                input_arr[tuple(read_slc)]).astype(np.float32)
+                            print(
+                                f"[DEBUG] Region data shape: {region_data.shape}, min: {region_data.min()}, max: {region_data.max()}"
+                            )
 
-                    pred = bio_predict(model=model, inputs=model_input)
-                    out_key = list(pred.members.keys())[0]
-                    out_arr = pred.members[out_key].data.data
-                    if hasattr(out_arr, 'numpy'):
-                        out_arr = out_arr.numpy()
-                    out_arr = np.array(out_arr, dtype=np.float32)
-                    out_arr = out_arr[0]
+                            # Extract input channels for model (but keep region_data intact for output)
+                            channels_for_model = region_data
+                            if c_ax_idx is not None and channels_for_model.ndim > 2:
+                                # Just take first c_in channels for model input
+                                slc = [slice(None)] * channels_for_model.ndim
+                                slc[c_ax_idx] = slice(
+                                    0,
+                                    min(c_in,
+                                        channels_for_model.shape[c_ax_idx]))
+                                channels_for_model = channels_for_model[tuple(
+                                    slc)]
+                                print(
+                                    f"[DEBUG] Channels extracted for model: {channels_for_model.shape}"
+                                )
 
-                    result_slc = [slice(None)] * out_arr.ndim
-                    for si, (tl, tr, full_len) in enumerate(trim_slices):
-                        sp_pos_in_out = spatial_dims_sorted[si] - sum(
-                            1 for d in non_spatial_non_c if d < spatial_dims_sorted[si]
-                        )
-                        end_trim = full_len - tr if tr > 0 else full_len
-                        result_slc[sp_pos_in_out] = slice(tl, end_trim)
+                            # Add batch dimension to channels for model
+                            if channels_for_model.ndim == 2:
+                                model_input = channels_for_model[
+                                    np.newaxis, np.newaxis, :, :]
+                            elif channels_for_model.ndim == 3:
+                                model_input = channels_for_model[np.newaxis,
+                                                                 ...]
+                            else:
+                                model_input = channels_for_model[np.newaxis,
+                                                                 ...]
 
-                    trimmed = out_arr[tuple(result_slc)]
+                            model_input = model_input.astype(np.float32)
 
-                    output_zarr[tuple(write_slc)] = trimmed
+                            # Pad for U-Net
+                            spatial_dims = list(range(2, model_input.ndim))
+                            padded_input, pad_slices = _pad_for_unet(
+                                model_input, spatial_dims, divisor=32)
 
-                    work_done += 1
-                    if progress_callback:
-                        progress = int(10 + (70 * (level_idx + work_done / total_work) / total_paths))
-                        progress_callback.emit(progress)
+                            # Run prediction
+                            print(
+                                f"[DEBUG] Padded input shape: {padded_input.shape}, min: {padded_input.min()}, max: {padded_input.max()}"
+                            )
+                            pred = bio_predict(model=model,
+                                               inputs=padded_input)
+                            out_key = list(pred.members.keys())[0]
+                            out_arr = pred.members[out_key].data.data
+                            if hasattr(out_arr, 'numpy'):
+                                out_arr = out_arr.numpy()
+                            out_arr = np.array(out_arr, dtype=np.float32)
+                            print(
+                                f"[DEBUG] Model output shape: {out_arr.shape}, min: {out_arr.min()}, max: {out_arr.max()}"
+                            )
 
+                            # Remove batch dimension
+                            out_arr = out_arr[0]
+                            print(
+                                f"[DEBUG] After removing batch: {out_arr.shape}, min: {out_arr.min()}, max: {out_arr.max()}"
+                            )
+
+                            # Remove padding
+                            out_arr = out_arr[tuple(pad_slices[1:])]
+                            print(
+                                f"[DEBUG] After removing padding: {out_arr.shape}, min: {out_arr.min()}, max: {out_arr.max()}"
+                            )
+
+                            # Build write slice for this region
+                            write_slc = [slice(None)] * ndim
+                            if z_start is not None:
+                                write_slc[z_idx] = slice(z_start, z_end)
+                            if y_start is not None:
+                                write_slc[y_idx] = slice(y_start, y_end)
+                            if x_start is not None:
+                                write_slc[x_idx] = slice(x_start, x_end)
+
+                            # Write the ORIGINAL region data (all channels) to output
+                            output_zarr[tuple(write_slc)] = region_data
+                            print(
+                                f"[DEBUG] Region {region_count} written successfully"
+                            )
+
+            except Exception as e:
+                if status_callback:
+                    status_callback.emit(f"  Error processing level: {str(e)}")
+                raise
+
+            # Collect metadata for this level
             scale = pyr.get_scale(pth)
             translation = pyr.get_translation(pth)
-
-            ds_entry = {"path": pth, "coordinateTransformations": [
-                {"type": "scale", "scale": list(scale)},
-            ]}
+            ds_entry = {
+                "path":
+                pth,
+                "coordinateTransformations": [
+                    {
+                        "type": "scale",
+                        "scale": list(scale)
+                    },
+                ]
+            }
             if translation is not None:
-                ds_entry["coordinateTransformations"].append(
-                    {"type": "translation", "translation": list(translation)}
-                )
+                ds_entry["coordinateTransformations"].append({
+                    "type":
+                    "translation",
+                    "translation":
+                    list(translation)
+                })
             multiscales_datasets.append(ds_entry)
 
             if progress_callback:
-                progress = int(10 + (70 * (level_idx + 1) / total_paths))
+                progress = int(30 + (60 * (level_idx + 1) / total_paths))
                 progress_callback.emit(progress)
 
+        # Apply postprocessing (thresholding) if specified
         if self.postprocess_threshold is not None:
             if status_callback:
-                status_callback.emit(f"Applying threshold ({self.postprocess_threshold}) for binary output...")
+                status_callback.emit(
+                    f"Applying threshold ({self.postprocess_threshold}) for binary output..."
+                )
             for pth in pyr.resolution_paths:
                 arr = out_grp[pth]
                 data = arr[:]
@@ -487,12 +816,18 @@ class InferencePipeline:
             progress_callback.emit(85)
 
         axis_type_map = {
-            't': 'time', 'c': 'channel',
-            'z': 'space', 'y': 'space', 'x': 'space',
+            't': 'time',
+            'c': 'channel',
+            'z': 'space',
+            'y': 'space',
+            'x': 'space',
         }
         axis_unit_map = {
-            't': 'second', 'c': 'channel',
-            'z': 'micrometer', 'y': 'micrometer', 'x': 'micrometer',
+            't': 'second',
+            'c': 'channel',
+            'z': 'micrometer',
+            'y': 'micrometer',
+            'x': 'micrometer',
         }
         if hasattr(pyr, 'unit_list') and pyr.unit_list:
             for i, ax_char in enumerate(axis_order):
@@ -530,8 +865,12 @@ class InferencePipeline:
 
         return self.output_pyramid
 
-    def _run_chunk_processing(self, output_path, process_fn, progress_callback=None,
-                              status_callback=None, output_dtype=None):
+    def _run_chunk_processing(self,
+                              output_path,
+                              process_fn,
+                              progress_callback=None,
+                              status_callback=None,
+                              output_dtype=None):
         pyr = self.input_pyramid
         total_paths = len(pyr.resolution_paths)
 
@@ -541,7 +880,9 @@ class InferencePipeline:
 
         for i, pth in enumerate(pyr.resolution_paths):
             if status_callback:
-                status_callback.emit(f"Processing resolution level {pth} ({i+1}/{total_paths})...")
+                status_callback.emit(
+                    f"Processing resolution level {pth} ({i+1}/{total_paths})..."
+                )
 
             layer = pyr.layers[pth]
             chunks = pyr.array_meta[pth].get('chunks', None)
@@ -549,32 +890,37 @@ class InferencePipeline:
             if isinstance(layer, zarr.Array):
                 dask_layer = da.from_zarr(layer, chunks=chunks)
             elif isinstance(layer, np.ndarray):
-                dask_layer = da.from_array(layer, chunks=chunks if chunks else 'auto')
+                dask_layer = da.from_array(layer,
+                                           chunks=chunks if chunks else 'auto')
             elif isinstance(layer, da.Array):
                 dask_layer = layer
             else:
-                dask_layer = da.from_array(np.array(layer), chunks=chunks if chunks else 'auto')
+                dask_layer = da.from_array(np.array(layer),
+                                           chunks=chunks if chunks else 'auto')
 
             dtype = output_dtype if output_dtype else dask_layer.dtype
-            processed = dask_layer.map_blocks(
-                process_fn,
-                dtype=dtype,
-                meta=np.array([], dtype=dtype)
-            )
+            processed = dask_layer.map_blocks(process_fn,
+                                              dtype=dtype,
+                                              meta=np.array([], dtype=dtype))
 
             scale = pyr.get_scale(pth)
             translation = pyr.get_translation(pth)
             zarr_meta = pyr.array_meta[pth].copy()
             if output_dtype:
                 zarr_meta['dtype'] = output_dtype
-            output_pyr.add_layer(processed, pth, scale, translation, zarr_meta=zarr_meta)
+            output_pyr.add_layer(processed,
+                                 pth,
+                                 scale,
+                                 translation,
+                                 zarr_meta=zarr_meta)
 
             if progress_callback:
                 progress = int(10 + (70 * (i + 1) / total_paths))
                 progress_callback.emit(progress)
 
         if status_callback:
-            status_callback.emit("Saving output OME-Zarr with all resolution levels...")
+            status_callback.emit(
+                "Saving output OME-Zarr with all resolution levels...")
 
         if progress_callback:
             progress_callback.emit(85)
@@ -637,7 +983,10 @@ class InferencePipeline:
             smoothed = gaussian_filter(slice_2d.astype(np.float64), sigma=2.0)
 
             if smoothed.max() == smoothed.min():
-                results.append(np.zeros(spatial_shape if block.ndim > 2 else block.shape[-2:], dtype=np.uint16))
+                results.append(
+                    np.zeros(
+                        spatial_shape if block.ndim > 2 else block.shape[-2:],
+                        dtype=np.uint16))
                 continue
 
             try:
@@ -659,7 +1008,8 @@ class InferencePipeline:
                 markers = np.zeros(distance.shape, dtype=np.int32)
                 for idx, (r, c) in enumerate(coords, start=1):
                     markers[r, c] = idx
-                labels = watershed(-distance, markers, mask=binary).astype(np.uint16)
+                labels = watershed(-distance, markers,
+                                   mask=binary).astype(np.uint16)
 
             results.append(labels)
 
@@ -689,7 +1039,8 @@ class InferencePipeline:
             smoothed = gaussian_filter(slice_2d.astype(np.float64), sigma=1.0)
             edges = sobel(smoothed)
             if edges.max() > 0:
-                edges = (edges / edges.max() * np.iinfo(block.dtype).max).astype(block.dtype)
+                edges = (edges / edges.max() *
+                         np.iinfo(block.dtype).max).astype(block.dtype)
             else:
                 edges = edges.astype(block.dtype)
             results.append(edges)
