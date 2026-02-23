@@ -1,0 +1,57 @@
+.metadata-panel {
+  margin-top: 8px;
+}
+
+.metadata-title {
+  font-size: 13px;
+  font-weight: bold;
+  margin: 0 0 8px 0;
+  color: #333;
+}
+
+.meta-group {
+  margin-bottom: 4px;
+  border: 1px solid #eee;
+  border-radius: 3px;
+}
+
+.meta-group-header {
+  padding: 4px 8px;
+  background: #f8f8f8;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.meta-group-header:hover {
+  background: #f0f0f0;
+}
+
+.meta-group-body {
+  padding: 4px 8px;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-size: 12px;
+  color: #555;
+}
+
+.meta-row.sub {
+  padding-left: 12px;
+  font-size: 11px;
+}
+
+.meta-sublayer {
+  border-bottom: 1px solid #f0f0f0;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+
+.meta-sublayer:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
