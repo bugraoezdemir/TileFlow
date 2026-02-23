@@ -27,4 +27,4 @@ outputType = "vnc"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "DISPLAY=:0 python main.py"
+args = "rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 2>/dev/null; Xvnc :1 -geometry 1280x720 -depth 24 -SecurityTypes None &>/dev/null & sleep 2; DISPLAY=:1 fluxbox &>/dev/null & sleep 1; DISPLAY=:1 python main.py"
