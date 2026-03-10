@@ -2,6 +2,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+create_3d_dataset.py
+create_test_dataset.py
 *.egg-info/
 *.dist-info/
 dist/
