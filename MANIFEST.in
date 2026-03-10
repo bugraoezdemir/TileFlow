@@ -1,0 +1,3 @@
+include README.md
+recursive-include client/dist *
+recursive-include src/bioimageio_support *.json

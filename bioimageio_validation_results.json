@@ -1,0 +1,626 @@
+{
+  "generated_at": "2026-03-09T19:02:01.031045+00:00",
+  "dataset_path": "C:\\Users\\oezdemir\\Desktop\\output_data1\\pffzarr6\\nuclei.zarr",
+  "device": "cuda",
+  "region_memory_mb": 512,
+  "patch": {
+    "channels": 1,
+    "height": 354,
+    "width": 475
+  },
+  "passed": 49,
+  "failed": 9,
+  "models": {
+    "affable-shark": {
+      "id": "affable-shark",
+      "display_name": "NucleiSegmentationBoundaryModel",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "ambitious-sloth": {
+      "id": "ambitious-sloth",
+      "display_name": "HyLFM-Net-stat",
+      "status": "failed",
+      "cached": true,
+      "error": "None of the weight format specific model adapters could be created in this environment. (1 sub-exception)",
+      "traceback": "  + Exception Group Traceback (most recent call last):\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 126, in main\n  |     engine.load_model()\n  |     ~~~~~~~~~~~~~~~~~^^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\src\\zarr_inference_engine.py\", line 424, in load_model\n  |     pipeline = create_prediction_pipeline(desc, devices=[self.device])\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\_prediction_pipeline.py\", line 371, in create_prediction_pipeline\n  |     model_adapter = model_adapter or create_model_adapter(\n  |                                      ~~~~~~~~~~~~~~~~~~~~^\n  |         model_description=bioimageio_model,\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |         devices=devices,\n  |         ^^^^^^^^^^^^^^^^\n  |         weight_format_priority_order=weights_format and (weights_format,),\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |     )\n  |     ^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 176, in create\n  |     raise ExceptionGroup(msg, errors)\n  | ExceptionGroup: None of the weight format specific model adapters could be created in this environment. (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 112, in create\n    |     return PytorchModelAdapter(\n    |         model_description=model_description, devices=devices\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 38, in __init__\n    |     self._model = load_torch_model(weights, load_state=True, devices=devices)\n    |                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 135, in load_torch_model\n    |     path=download(weight_spec),\n    |          ~~~~~~~~^^^^^^^^^^^^^\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\spec\\_internal\\io.py\", line 688, in get_reader\n    |     raise ValueError(\n    |         f\"SHA256 mismatch for {source}. Expected {expected_sha}, got {sha}.\"\n    |     )\n    | ValueError: SHA256 mismatch for C:\\Users\\oezdemir\\.zoo_models\\ambitious-sloth\\weights.pt. Expected 461f1151d7fea5857ce8f9ceaf9cdf08b5f78ce41785725e39a77d154ccea90a, got e3a1d344de199eb1822d9dad774f27248942f04ec4c081e0d9eb82d755f67fb8.\n    +------------------------------------\n"
+    },
+    "sensible-cat": {
+      "id": "sensible-cat",
+      "display_name": "2D U-NeXt V2 for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "frank-boar": {
+      "id": "frank-boar",
+      "display_name": "2D U-NeXt V1 for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "famous-fish": {
+      "id": "famous-fish",
+      "display_name": "CellPose(cyto3)",
+      "status": "failed",
+      "cached": true,
+      "error": "None of the weight format specific model adapters could be created in this environment. (1 sub-exception)",
+      "traceback": "  + Exception Group Traceback (most recent call last):\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 126, in main\n  |     engine.load_model()\n  |     ~~~~~~~~~~~~~~~~~^^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\src\\zarr_inference_engine.py\", line 424, in load_model\n  |     pipeline = create_prediction_pipeline(desc, devices=[self.device])\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\_prediction_pipeline.py\", line 371, in create_prediction_pipeline\n  |     model_adapter = model_adapter or create_model_adapter(\n  |                                      ~~~~~~~~~~~~~~~~~~~~^\n  |         model_description=bioimageio_model,\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |         devices=devices,\n  |         ^^^^^^^^^^^^^^^^\n  |         weight_format_priority_order=weights_format and (weights_format,),\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |     )\n  |     ^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 176, in create\n  |     raise ExceptionGroup(msg, errors)\n  | ExceptionGroup: None of the weight format specific model adapters could be created in this environment. (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\digest_spec.py\", line 145, in _import_from_file_impl\n    |     importlib_spec.loader.exec_module(module)\n    |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^\n    |   File \"<frozen importlib._bootstrap_external>\", line 1023, in exec_module\n    |   File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n    |   File \"C:\\Users\\oezdemir\\AppData\\Local\\Temp\\tmpabir18ax\\model_2456b08cc7e55d12d15996169258b0a70d926d6c3444c32d9025388046b6232f.py\", line 8, in <module>\n    |     from cellpose.resnet_torch import CPnet\n    | ModuleNotFoundError: No module named 'cellpose.resnet_torch'\n    | \n    | The above exception was the direct cause of the following exception:\n    | \n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 112, in create\n    |     return PytorchModelAdapter(\n    |         model_description=model_description, devices=devices\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 38, in __init__\n    |     self._model = load_torch_model(weights, load_state=True, devices=devices)\n    |                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 103, in load_torch_model\n    |     custom_callable = import_callable(\n    |         weight_spec.architecture,\n    |     ...<4 lines>...\n    |         ),\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\digest_spec.py\", line 76, in import_callable\n    |     c = _import_from_file_impl(node.source, str(node.callable), sha256=node.sha256)\n    | ImportError: Failed to import model.py\n    +------------------------------------\n"
+    },
+    "fearless-deer": {
+      "id": "fearless-deer",
+      "display_name": "2D MultiResUNet for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "happy-elephant": {
+      "id": "happy-elephant",
+      "display_name": "OC1 Project 11 Cellpose",
+      "status": "failed",
+      "cached": true,
+      "error": "None of the weight format specific model adapters could be created in this environment. (1 sub-exception)",
+      "traceback": "  + Exception Group Traceback (most recent call last):\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 126, in main\n  |     engine.load_model()\n  |     ~~~~~~~~~~~~~~~~~^^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\src\\zarr_inference_engine.py\", line 424, in load_model\n  |     pipeline = create_prediction_pipeline(desc, devices=[self.device])\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\_prediction_pipeline.py\", line 371, in create_prediction_pipeline\n  |     model_adapter = model_adapter or create_model_adapter(\n  |                                      ~~~~~~~~~~~~~~~~~~~~^\n  |         model_description=bioimageio_model,\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |         devices=devices,\n  |         ^^^^^^^^^^^^^^^^\n  |         weight_format_priority_order=weights_format and (weights_format,),\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |     )\n  |     ^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 176, in create\n  |     raise ExceptionGroup(msg, errors)\n  | ExceptionGroup: None of the weight format specific model adapters could be created in this environment. (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 112, in create\n    |     return PytorchModelAdapter(\n    |         model_description=model_description, devices=devices\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 38, in __init__\n    |     self._model = load_torch_model(weights, load_state=True, devices=devices)\n    |                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 116, in load_torch_model\n    |     torch_model = custom_callable(**model_kwargs)\n    |   File \"C:\\Users\\oezdemir\\AppData\\Local\\Temp\\tmp1a__zqp8\\model_5a3793fb0f3cd877ec251083495b25086a643fa378a1096d4c9a409aa815b7e3.py\", line 59, in __init__\n    |     self.cellpose = models.CellposeModel(\n    |                     ~~~~~~~~~~~~~~~~~~~~^\n    |         gpu=on_gpu, pretrained_model=pretrained_model\n    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |     )\n    |     ^\n    | ValueError: This model does not appear to be a CP4 model. CP3 models are not compatible with CP4.\n    +------------------------------------\n"
+    },
+    "jolly-duck": {
+      "id": "jolly-duck",
+      "display_name": "2D U-NeXt V1 for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "idealistic-water-buffalo": {
+      "id": "idealistic-water-buffalo",
+      "display_name": "2D Residual U-Net for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "humorous-fox": {
+      "id": "humorous-fox",
+      "display_name": "SEM_n2v",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "jolly-ox": {
+      "id": "jolly-ox",
+      "display_name": "MouseNuclei_N2V",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "efficient-raccoon": {
+      "id": "efficient-raccoon",
+      "display_name": "2D Attention U-Net for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "serious-lobster": {
+      "id": "serious-lobster",
+      "display_name": "2D U-NeXt V2 for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "dazzling-spider": {
+      "id": "dazzling-spider",
+      "display_name": "Hagen_N2V",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "clean-squid": {
+      "id": "clean-squid",
+      "display_name": "2D UNETR for tubulin painting from bright-field to fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "good-microbe": {
+      "id": "good-microbe",
+      "display_name": "2D UNETR for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "self-disciplined-blowfish": {
+      "id": "self-disciplined-blowfish",
+      "display_name": "GelGenie-Universal-V1",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "thoughtful-chipmunk": {
+      "id": "thoughtful-chipmunk",
+      "display_name": "OC1 Project 6 Cellpose",
+      "status": "failed",
+      "cached": true,
+      "error": "None of the weight format specific model adapters could be created in this environment. (1 sub-exception)",
+      "traceback": "  + Exception Group Traceback (most recent call last):\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 126, in main\n  |     engine.load_model()\n  |     ~~~~~~~~~~~~~~~~~^^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\src\\zarr_inference_engine.py\", line 424, in load_model\n  |     pipeline = create_prediction_pipeline(desc, devices=[self.device])\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\_prediction_pipeline.py\", line 371, in create_prediction_pipeline\n  |     model_adapter = model_adapter or create_model_adapter(\n  |                                      ~~~~~~~~~~~~~~~~~~~~^\n  |         model_description=bioimageio_model,\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |         devices=devices,\n  |         ^^^^^^^^^^^^^^^^\n  |         weight_format_priority_order=weights_format and (weights_format,),\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |     )\n  |     ^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 176, in create\n  |     raise ExceptionGroup(msg, errors)\n  | ExceptionGroup: None of the weight format specific model adapters could be created in this environment. (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\digest_spec.py\", line 145, in _import_from_file_impl\n    |     importlib_spec.loader.exec_module(module)\n    |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^\n    |   File \"<frozen importlib._bootstrap_external>\", line 1023, in exec_module\n    |   File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n    |   File \"C:\\Users\\oezdemir\\AppData\\Local\\Temp\\tmplwtgwire\\model_9a8cad641e20cd675f660bf3e39ccd2284bffae2a41cbc1a91a4084890233d39.py\", line 6, in <module>\n    |     from cellpose.resnet_torch import CPnet\n    | ModuleNotFoundError: No module named 'cellpose.resnet_torch'\n    | \n    | The above exception was the direct cause of the following exception:\n    | \n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 112, in create\n    |     return PytorchModelAdapter(\n    |         model_description=model_description, devices=devices\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 38, in __init__\n    |     self._model = load_torch_model(weights, load_state=True, devices=devices)\n    |                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 103, in load_torch_model\n    |     custom_callable = import_callable(\n    |         weight_spec.architecture,\n    |     ...<4 lines>...\n    |         ),\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\digest_spec.py\", line 76, in import_callable\n    |     c = _import_from_file_impl(node.source, str(node.callable), sha256=node.sha256)\n    | ImportError: Failed to import model.py\n    +------------------------------------\n"
+    },
+    "modest-cow": {
+      "id": "modest-cow",
+      "display_name": "2D MultiResUNet for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "unassuming-shark": {
+      "id": "unassuming-shark",
+      "display_name": "2D MultiResUNet for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "merry-gorilla": {
+      "id": "merry-gorilla",
+      "display_name": "OC1 Project 66 Cellpose",
+      "status": "failed",
+      "cached": true,
+      "error": "None of the weight format specific model adapters could be created in this environment. (1 sub-exception)",
+      "traceback": "  + Exception Group Traceback (most recent call last):\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 126, in main\n  |     engine.load_model()\n  |     ~~~~~~~~~~~~~~~~~^^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\src\\zarr_inference_engine.py\", line 424, in load_model\n  |     pipeline = create_prediction_pipeline(desc, devices=[self.device])\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\_prediction_pipeline.py\", line 371, in create_prediction_pipeline\n  |     model_adapter = model_adapter or create_model_adapter(\n  |                                      ~~~~~~~~~~~~~~~~~~~~^\n  |         model_description=bioimageio_model,\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |         devices=devices,\n  |         ^^^^^^^^^^^^^^^^\n  |         weight_format_priority_order=weights_format and (weights_format,),\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |     )\n  |     ^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 176, in create\n  |     raise ExceptionGroup(msg, errors)\n  | ExceptionGroup: None of the weight format specific model adapters could be created in this environment. (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\digest_spec.py\", line 145, in _import_from_file_impl\n    |     importlib_spec.loader.exec_module(module)\n    |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^\n    |   File \"<frozen importlib._bootstrap_external>\", line 1023, in exec_module\n    |   File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n    |   File \"C:\\Users\\oezdemir\\AppData\\Local\\Temp\\tmpmha3rnzl\\model_04cf72414ec2ba36243d808bc7d00f73dea90b8fdb87c068a3c18d9eb80797d4.py\", line 8, in <module>\n    |     from cellpose.resnet_torch import CPnet\n    | ModuleNotFoundError: No module named 'cellpose.resnet_torch'\n    | \n    | The above exception was the direct cause of the following exception:\n    | \n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 112, in create\n    |     return PytorchModelAdapter(\n    |         model_description=model_description, devices=devices\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 38, in __init__\n    |     self._model = load_torch_model(weights, load_state=True, devices=devices)\n    |                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 103, in load_torch_model\n    |     custom_callable = import_callable(\n    |         weight_spec.architecture,\n    |     ...<4 lines>...\n    |         ),\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\digest_spec.py\", line 76, in import_callable\n    |     c = _import_from_file_impl(node.source, str(node.callable), sha256=node.sha256)\n    | ImportError: Failed to import model.py\n    +------------------------------------\n"
+    },
+    "trustworthy-llama": {
+      "id": "trustworthy-llama",
+      "display_name": "GelGenie-Finetuned-V1",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "self-disciplined-honeybee": {
+      "id": "self-disciplined-honeybee",
+      "display_name": "2D ResUNetpp for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "resourceful-lizard": {
+      "id": "resourceful-lizard",
+      "display_name": "Feature extraction - MobileSAM Encoder",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        320,
+        354,
+        475
+      ]
+    },
+    "zealous-spider": {
+      "id": "zealous-spider",
+      "display_name": "2D ResUNetpp for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "artistic-eagle": {
+      "id": "artistic-eagle",
+      "display_name": "2D UNETR for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "stupendous-blowfish": {
+      "id": "stupendous-blowfish",
+      "display_name": "2D Residual U-Net for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "educated-goat": {
+      "id": "educated-goat",
+      "display_name": "2D U-NeXt V1 for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "vengeful-zebra": {
+      "id": "vengeful-zebra",
+      "display_name": "2D UNETR for actin painting from bright-field to fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "educated-water-buffalo": {
+      "id": "educated-water-buffalo",
+      "display_name": "2D Attention U-Net for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "territorial-cricket": {
+      "id": "territorial-cricket",
+      "display_name": "2D U-Net for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "poisonous-spider": {
+      "id": "poisonous-spider",
+      "display_name": "2D Attention U-Net for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "gleeful-skunk": {
+      "id": "gleeful-skunk",
+      "display_name": "2D Residual U-Net for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "demanding-dromedary": {
+      "id": "demanding-dromedary",
+      "display_name": "2D Residual Squeeze-and-Excitation U-Net for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "rebellious-mouse": {
+      "id": "rebellious-mouse",
+      "display_name": "2D Squeeze-and-Excitation U-Net for mitochondria segmentation in EM",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "calm-otter": {
+      "id": "calm-otter",
+      "display_name": "2D U-NeXt V2 for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "chatty-cat": {
+      "id": "chatty-cat",
+      "display_name": "2D ResUNetpp for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "wild-pig": {
+      "id": "wild-pig",
+      "display_name": "2D Squeeze-and-Excitation U-Net for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "charismatic-whale": {
+      "id": "charismatic-whale",
+      "display_name": "DeepBacs Segmentation Boundary Model",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "committed-octopus": {
+      "id": "committed-octopus",
+      "display_name": "2D Residual Squeeze-and-Excitation U-Net for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "serious-turtle": {
+      "id": "serious-turtle",
+      "display_name": "2D UNETR for nucleus painting from bright-field to fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "youthful-eagle": {
+      "id": "youthful-eagle",
+      "display_name": "2D Squeeze-and-Excitation U-Net for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "ambitious-kangaroo": {
+      "id": "ambitious-kangaroo",
+      "display_name": "2D UNETR for cell segmentation in fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "plucky-koala": {
+      "id": "plucky-koala",
+      "display_name": "2D UNETR for mitochondria painting from bright-field to fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "gorgeous-whale": {
+      "id": "gorgeous-whale",
+      "display_name": "2D Residual Squeeze-and-Excitation U-Net for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "brave-monkey": {
+      "id": "brave-monkey",
+      "display_name": "2D ResUNet++ for Filamentous Actin Segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        5,
+        354,
+        475
+      ]
+    },
+    "amiable-otter": {
+      "id": "amiable-otter",
+      "display_name": "scSplit (HTLIF24)",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "faithful-swan": {
+      "id": "faithful-swan",
+      "display_name": "scSplit (HTT24)",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "handsome-sloth": {
+      "id": "handsome-sloth",
+      "display_name": "scSplit (BioSR)",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "stupendous-swan": {
+      "id": "stupendous-swan",
+      "display_name": "scSplit (Hagen)",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "kind-badger": {
+      "id": "kind-badger",
+      "display_name": "scSplit (PaviaATN)",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "wild-rhino": {
+      "id": "wild-rhino",
+      "display_name": "SEM_N2V2",
+      "status": "failed",
+      "cached": true,
+      "error": "None of the weight format specific model adapters could be created in this environment. (1 sub-exception)",
+      "traceback": "  + Exception Group Traceback (most recent call last):\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 126, in main\n  |     engine.load_model()\n  |     ~~~~~~~~~~~~~~~~~^^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\src\\zarr_inference_engine.py\", line 424, in load_model\n  |     pipeline = create_prediction_pipeline(desc, devices=[self.device])\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\_prediction_pipeline.py\", line 371, in create_prediction_pipeline\n  |     model_adapter = model_adapter or create_model_adapter(\n  |                                      ~~~~~~~~~~~~~~~~~~~~^\n  |         model_description=bioimageio_model,\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |         devices=devices,\n  |         ^^^^^^^^^^^^^^^^\n  |         weight_format_priority_order=weights_format and (weights_format,),\n  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |     )\n  |     ^\n  |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 176, in create\n  |     raise ExceptionGroup(msg, errors)\n  | ExceptionGroup: None of the weight format specific model adapters could be created in this environment. (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\_model_adapter.py\", line 112, in create\n    |     return PytorchModelAdapter(\n    |         model_description=model_description, devices=devices\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 38, in __init__\n    |     self._model = load_torch_model(weights, load_state=True, devices=devices)\n    |                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 133, in load_torch_model\n    |     torch_model = load_torch_state_dict(\n    |         torch_model,\n    |         path=download(weight_spec),\n    |         devices=use_devices,\n    |     )\n    |   File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\bioimageio\\core\\backends\\pytorch_backend.py\", line 159, in load_torch_state_dict\n    |     incompatible = model.load_state_dict(state)\n    | RuntimeError: Error(s) in loading state_dict for UNet:\n    | \tsize mismatch for decoder.decoder_blocks.1.conv1.weight: copying a param with shape torch.Size([128, 128, 3, 3]) from checkpoint, the shape in current model is torch.Size([64, 128, 3, 3]).\n    | \tsize mismatch for decoder.decoder_blocks.1.conv1.bias: copying a param with shape torch.Size([128]) from checkpoint, the shape in current model is torch.Size([64]).\n    | \tsize mismatch for decoder.decoder_blocks.1.conv2.weight: copying a param with shape torch.Size([64, 128, 3, 3]) from checkpoint, the shape in current model is torch.Size([32, 64, 3, 3]).\n    | \tsize mismatch for decoder.decoder_blocks.1.conv2.bias: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm1.weight: copying a param with shape torch.Size([128]) from checkpoint, the shape in current model is torch.Size([64]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm1.bias: copying a param with shape torch.Size([128]) from checkpoint, the shape in current model is torch.Size([64]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm1.running_mean: copying a param with shape torch.Size([128]) from checkpoint, the shape in current model is torch.Size([64]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm1.running_var: copying a param with shape torch.Size([128]) from checkpoint, the shape in current model is torch.Size([64]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm2.weight: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm2.bias: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm2.running_mean: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.1.batch_norm2.running_var: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.3.conv1.weight: copying a param with shape torch.Size([64, 96, 3, 3]) from checkpoint, the shape in current model is torch.Size([32, 32, 3, 3]).\n    | \tsize mismatch for decoder.decoder_blocks.3.conv1.bias: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.3.conv2.weight: copying a param with shape torch.Size([32, 64, 3, 3]) from checkpoint, the shape in current model is torch.Size([32, 32, 3, 3]).\n    | \tsize mismatch for decoder.decoder_blocks.3.batch_norm1.weight: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.3.batch_norm1.bias: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.3.batch_norm1.running_mean: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    | \tsize mismatch for decoder.decoder_blocks.3.batch_norm1.running_var: copying a param with shape torch.Size([64]) from checkpoint, the shape in current model is torch.Size([32]).\n    +------------------------------------\n"
+    },
+    "resourceful-otter": {
+      "id": "resourceful-otter",
+      "display_name": "2D Attention U-Net for nucleus segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        2,
+        354,
+        475
+      ]
+    },
+    "reliable-waterbuffalo": {
+      "id": "reliable-waterbuffalo",
+      "display_name": "2D ResUNet++ for Filamentous Actin Segmentation",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        5,
+        354,
+        475
+      ]
+    },
+    "talkative-mouse": {
+      "id": "talkative-mouse",
+      "display_name": "2D ResUNet++ for Filamentous Actin Segmentation",
+      "status": "failed",
+      "cached": false,
+      "error": "Required model files could not be downloaded: fast_model.pth <- https://hypha.aicell.io/bioimage-io/artifacts/talkative-mouse/files/fast_model.pth; model.py <- https://hypha.aicell.io/bioimage-io/artifacts/talkative-mouse/files/model.py",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 116, in main\n    cached_info = cache_bioimageio_model(model_id, str(model.get(\"rdf_source\") or \"\"))\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\src\\bioimageio_runner.py\", line 438, in cache_bioimageio_model\n    _cache_model_impl(model_id, rdf_source)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\cache_models.py\", line 209, in cache_model\n    raise RuntimeError(\n    ...<2 lines>...\n    )\nRuntimeError: Required model files could not be downloaded: fast_model.pth <- https://hypha.aicell.io/bioimage-io/artifacts/talkative-mouse/files/fast_model.pth; model.py <- https://hypha.aicell.io/bioimage-io/artifacts/talkative-mouse/files/model.py\n"
+    },
+    "zestful-bug": {
+      "id": "zestful-bug",
+      "display_name": "2D UNETR for mitochondria painting from bright-field to fluorescence",
+      "status": "passed",
+      "cached": true,
+      "output_shape": [
+        1,
+        354,
+        475
+      ]
+    },
+    "shy-lobster": {
+      "id": "shy-lobster",
+      "display_name": "Convallaria_StructN2V",
+      "status": "failed",
+      "cached": false,
+      "error": "Required model files could not be downloaded: weights.pth <- https://hypha.aicell.io/bioimage-io/artifacts/shy-lobster/files/weights.pth",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 116, in main\n    cached_info = cache_bioimageio_model(model_id, str(model.get(\"rdf_source\") or \"\"))\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\src\\bioimageio_runner.py\", line 438, in cache_bioimageio_model\n    _cache_model_impl(model_id, rdf_source)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\cache_models.py\", line 209, in cache_model\n    raise RuntimeError(\n    ...<2 lines>...\n    )\nRuntimeError: Required model files could not be downloaded: weights.pth <- https://hypha.aicell.io/bioimage-io/artifacts/shy-lobster/files/weights.pth\n"
+    },
+    "independent-mouse": {
+      "id": "independent-mouse",
+      "display_name": "Test model",
+      "status": "failed",
+      "cached": false,
+      "error": "mapping values are not allowed here\n  in \"<unicode string>\", line 2, column 20:\n    Content-Disposition: form-data; name=\"rdf.yaml\"; fi ... \n                       ^",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\scripts\\validate_bioimageio_models.py\", line 116, in main\n    cached_info = cache_bioimageio_model(model_id, str(model.get(\"rdf_source\") or \"\"))\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\src\\bioimageio_runner.py\", line 438, in cache_bioimageio_model\n    _cache_model_impl(model_id, rdf_source)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\quarantine\\bioimageio\\cache_models.py\", line 166, in cache_model\n    rdf_dict = yaml.safe_load(_clean_yaml(rdf_content))\n  File \"C:\\Users\\oezdemir\\Desktop\\vscode_projects\\WS-Zarr-AI\\.venv\\Lib\\site-packages\\yaml\\__init__.py\", line 125, in safe_load\n    return load(stream, SafeLoader)\nyaml.scanner.ScannerError: mapping values are not allowed here\n  in \"<unicode string>\", line 2, column 20:\n    Content-Disposition: form-data; name=\"rdf.yaml\"; fi ... \n                       ^\n"
+    }
+  }
+}

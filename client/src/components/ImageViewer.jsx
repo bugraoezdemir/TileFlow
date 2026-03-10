@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import './ImageViewer.css'
 
-function ImageViewer({ source, hasData, processing }) {
+function ImageViewer({ source, hasData, processing, outputVariants = [], outputDefaultVariant = '', datasetKey = '' }) {
   const [imageData, setImageData] = useState(null)
   const [datasetInfo, setDatasetInfo] = useState(null)
   const [resolution, setResolution] = useState('0')
@@ -9,11 +9,20 @@ function ImageViewer({ source, hasData, processing }) {
   const [loading, setLoading] = useState(false)
   const [vmin, setVmin] = useState(0)
   const [vmax, setVmax] = useState(1)
+  const [selectedVariant, setSelectedVariant] = useState('')
+
+  const effectiveVariant = source === 'output'
+    ? (selectedVariant || outputDefaultVariant || outputVariants[0]?.id || '')
+    : ''
 
   const fetchDatasetInfo = useCallback(async () => {
     if (!hasData) return
     try {
-      const res = await fetch(`/api/dataset-info?source=${source}`)
+      const params = new URLSearchParams({ source })
+      if (effectiveVariant) {
+        params.set('variant', effectiveVariant)
+      }
+      const res = await fetch(`/api/dataset-info?${params.toString()}`)
       const data = await res.json()
       if (!data.error) {
         setDatasetInfo(data)
@@ -29,19 +38,50 @@ function ImageViewer({ source, hasData, processing }) {
     } catch (e) {
       // ignore
     }
-  }, [source, hasData])
+  }, [effectiveVariant, hasData, source])
 
   useEffect(() => {
     fetchDatasetInfo()
   }, [fetchDatasetInfo])
 
+  useEffect(() => {
+    setImageData(null)
+    setDatasetInfo(null)
+    setResolution('0')
+    setSlices({})
+    setVmin(0)
+    setVmax(1)
+    if (source === 'output') {
+      setSelectedVariant('')
+    }
+  }, [datasetKey, source])
+
+  useEffect(() => {
+    if (source !== 'output') return
+    const fallbackVariant = outputDefaultVariant || outputVariants[0]?.id || ''
+    if (!fallbackVariant) {
+      setSelectedVariant('')
+      return
+    }
+    const stillValid = outputVariants.some(variant => variant.id === selectedVariant)
+    if (!selectedVariant || !stillValid) {
+      setSelectedVariant(fallbackVariant)
+    }
+  }, [outputDefaultVariant, outputVariants, selectedVariant, source])
+
   const fetchImage = useCallback(async () => {
     if (!hasData) return
     setLoading(true)
     try {
-      const res = await fetch(
-        `/api/slice-image?source=${source}&resolution=${resolution}&slices=${encodeURIComponent(JSON.stringify(slices))}`
-      )
+      const params = new URLSearchParams({
+        source,
+        resolution,
+        slices: JSON.stringify(slices),
+      })
+      if (effectiveVariant) {
+        params.set('variant', effectiveVariant)
+      }
+      const res = await fetch(`/api/slice-image?${params.toString()}`)
       const data = await res.json()
       if (!data.error) {
         setImageData(data.image)
@@ -53,7 +93,7 @@ function ImageViewer({ source, hasData, processing }) {
     } finally {
       setLoading(false)
     }
-  }, [source, hasData, resolution, slices])
+  }, [effectiveVariant, hasData, resolution, slices, source])
 
   useEffect(() => {
     fetchImage()
@@ -64,6 +104,12 @@ function ImageViewer({ source, hasData, processing }) {
       fetchDatasetInfo()
     }
   }, [hasData, source, processing, fetchDatasetInfo])
+
+  useEffect(() => {
+    if (hasData && source === 'input') {
+      fetchDatasetInfo()
+    }
+  }, [hasData, source, datasetKey, fetchDatasetInfo])
 
   const handleSliderChange = (axis, value) => {
     setSlices(prev => ({ ...prev, [axis]: parseInt(value) }))
@@ -110,6 +156,19 @@ function ImageViewer({ source, hasData, processing }) {
       </div>
 
       <div className="viewer-controls">
+        {source === 'output' && outputVariants.length > 0 && (
+          <div className="control-row">
+            <label>Output:</label>
+            <select value={effectiveVariant} onChange={(e) => setSelectedVariant(e.target.value)}>
+              {outputVariants.map(variant => (
+                <option key={variant.id} value={variant.id}>
+                  {variant.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="control-row">
           <label>Resolution:</label>
           <select value={resolution} onChange={handleResolutionChange}>
@@ -133,6 +192,12 @@ function ImageViewer({ source, hasData, processing }) {
             />
           </div>
         ))}
+
+        {source === 'output' && outputVariants.length > 0 && (
+          <div className="viewer-output-path">
+            {(outputVariants.find(variant => variant.id === effectiveVariant)?.path) || ''}
+          </div>
+        )}
 
         <div className="value-range">
           <span>Min: {vmin.toFixed(1)}</span>

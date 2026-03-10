@@ -1,0 +1,1052 @@
+{
+  "generated_at": "2026-03-09T11:25:06.251857+00:00",
+  "total": 30,
+  "compatible_count": 29,
+  "models": [
+    {
+      "id": "affable-shark",
+      "nickname": "affable-shark",
+      "name": "NucleiSegmentationBoundaryModel",
+      "description": "Nucleus segmentation for fluorescence microscopy",
+      "tags": [
+        "fluorescence-light-microscopy",
+        "nuclei",
+        "instance-segmentation",
+        "unet",
+        "2d"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.5764892/6647674/rdf.yaml",
+      "format_version": "0.4.7",
+      "weight_formats": [
+        "onnx",
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 71879
+    },
+    {
+      "id": "hiding-tiger",
+      "nickname": "hiding-tiger",
+      "name": "LiveCellSegmentationBoundaryModel",
+      "description": "Cell segmentation for phase-contrast microscopy.",
+      "tags": [
+        "2d",
+        "transmission-light-microscopy",
+        "label-free",
+        "cells",
+        "instance-segmentation",
+        "unet"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.5869899/6647688/rdf.yaml",
+      "format_version": "0.4.7",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 45966
+    },
+    {
+      "id": "impartial-shrimp",
+      "nickname": "impartial-shrimp",
+      "name": "Neuron Segmentation in EM (Membrane Prediction)",
+      "description": "Neuron segmentation in EM, trained on the CREMI challenge data.",
+      "tags": [
+        "unet",
+        "neurons",
+        "instance-segmentation",
+        "electron-microscopy",
+        "cremi",
+        "connectomics",
+        "3d",
+        "affinity-prediction"
+      ],
+      "authors": [
+        {
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.5874741/5874742/rdf.yaml",
+      "format_version": "0.4.5",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 44975
+    },
+    {
+      "id": "hiding-blowfish",
+      "nickname": "hiding-blowfish",
+      "name": "EnhancerMitochondriaEM2D",
+      "description": "Prediction enhancer for segmenting mitochondria in EM images.",
+      "tags": [
+        "unet",
+        "mitochondria",
+        "electron-microscopy",
+        "instance-segmentation",
+        "shallow2deep",
+        "2d"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6406756/6811922/rdf.yaml",
+      "format_version": "0.4.6",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 41876
+    },
+    {
+      "id": "kind-seashell",
+      "nickname": "kind-seashell",
+      "name": "MitochondriaEMSegmentationBoundaryModel",
+      "description": "Mitochondria segmentation for electron microscopy.",
+      "tags": [
+        "3d",
+        "electron-microscopy",
+        "mitochondria",
+        "instance-segmentation",
+        "unet"
+      ],
+      "authors": [
+        {
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.5874841/6630266/rdf.yaml",
+      "format_version": "0.4.6",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 40534
+    },
+    {
+      "id": "organized-badger",
+      "nickname": "organized-badger",
+      "name": "PlatynereisEMnucleiSegmentationBoundaryModel",
+      "description": "{organelle} segmentation in EM of platynereis.",
+      "tags": [
+        "unet",
+        "nuclei",
+        "instance-segmentation",
+        "electron-microscopy",
+        "platynereis",
+        "affinity-prediction"
+      ],
+      "authors": [
+        {
+          "name": "Constantin Pape; @constantinpape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6028097/6028098/rdf.yaml",
+      "format_version": "0.4.5",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 39794
+    },
+    {
+      "id": "willing-hedgehog",
+      "nickname": "willing-hedgehog",
+      "name": "PlatynereisEMcellsSegmentationBoundaryModel",
+      "description": "Cell segmentation in EM of platynereis.",
+      "tags": [
+        "unet",
+        "cells",
+        "instance-segmentation",
+        "electron-microscopy",
+        "platynereis"
+      ],
+      "authors": [
+        {
+          "name": "Constantin Pape; @constantinpape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6028280/6647695/rdf.yaml",
+      "format_version": "0.4.7",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 37791
+    },
+    {
+      "id": "loyal-parrot",
+      "nickname": "loyal-parrot",
+      "name": "HPA Cell Segmentation (DPNUnet)",
+      "description": "Cell segmentation model for segmenting images from the Human Protein Atlas",
+      "tags": [
+        "torchscript",
+        "unet",
+        "nucleus-segmentation",
+        "deepimagej",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "name": "Hao Xu"
+        },
+        {
+          "name": "Wei Ouyang"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6200635/7702687/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 3,
+      "compatible": true,
+      "download_count": 37183
+    },
+    {
+      "id": "emotional-cricket",
+      "nickname": "emotional-cricket",
+      "name": "3D UNet Arabidopsis Apical Stem Cells",
+      "description": "3D Unet trained on confocal images of Arabidopsis thaliana apical stem cell: https://www.repository.cam.ac.uk/handle/1810/262530. Voxel size: [0.25, 0.25, 0.25]",
+      "tags": [
+        "3d",
+        "torchscript",
+        "ilastik",
+        "unet",
+        "plant",
+        "plantseg",
+        "cell-membrane",
+        "stem-cells",
+        "tissue",
+        "semantic-segmentation",
+        "arabidopsis",
+        "deepimagej",
+        "pytorch",
+        "fluorescence-light-microscopy"
+      ],
+      "authors": [
+        {
+          "name": "Lorenzo Cerrone"
+        },
+        {
+          "name": "Adrian Wolny"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6346511/7768142/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 36722
+    },
+    {
+      "id": "powerful-chipmunk",
+      "nickname": "powerful-chipmunk",
+      "name": "CovidIFCellSegmentationBoundaryModel",
+      "description": "Cell segmentation for immunofluorescence microscopy.",
+      "tags": [
+        "unet",
+        "cells",
+        "transmission-light-microscopy",
+        "covid19",
+        "immunofluorescence",
+        "instance-segmentation"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.5847355/6647683/rdf.yaml",
+      "format_version": "0.4.7",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 35536
+    },
+    {
+      "id": "shivering-raccoon",
+      "nickname": "shivering-raccoon",
+      "name": "MitchondriaEMSegmentation2D",
+      "description": "Segmentation of mitochondria in EM images.",
+      "tags": [
+        "unet",
+        "mitochondria",
+        "electron-microscopy",
+        "instance-segmentation",
+        "2d"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6406803/6406804/rdf.yaml",
+      "format_version": "0.4.6",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 34805
+    },
+    {
+      "id": "conscientious-seashell",
+      "nickname": "conscientious-seashell",
+      "name": "HPA Nucleus Segmentation (DPNUnet)",
+      "description": "Nuclei segmentation model for segmenting images from the Human Protein Atlas",
+      "tags": [
+        "torchscript",
+        "unet",
+        "nucleus-segmentation",
+        "deepimagej",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "name": "Hao Xu"
+        },
+        {
+          "name": "Wei Ouyang"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6200999/7690494/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 3,
+      "compatible": true,
+      "download_count": 33443
+    },
+    {
+      "id": "powerful-fish",
+      "nickname": "powerful-fish",
+      "name": "3D UNet Mouse Embryo Live",
+      "description": "A 3D U-Net trained to predict the cell boundaries in live light sheet images of developing mouse embryo. Voxel size: 0.2×0.2×1.0 µm^3",
+      "tags": [
+        "3d",
+        "torchscript",
+        "ilastik",
+        "unet",
+        "live",
+        "plantseg",
+        "mouse-embryo",
+        "cell-membrane",
+        "animal",
+        "tissue",
+        "light-sheet-microscopy",
+        "semantic-segmentation",
+        "deepimagej",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "name": "A. Wolny"
+        },
+        {
+          "name": "V. Bondarenko"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6384845/7774490/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 31788
+    },
+    {
+      "id": "loyal-squid",
+      "nickname": "loyal-squid",
+      "name": "3D UNet Mouse Embryo Fixed",
+      "description": "A 3D U-Net trained to predict the nuclei and their boundaries in fixed confocal images of developing mouse embryo.Voxel size: (0.2×0.2×1 µm^3) (XYZ).",
+      "tags": [
+        "3d",
+        "torchscript",
+        "ilastik",
+        "unet",
+        "plantseg",
+        "mouse-embryo",
+        "fixed",
+        "animal",
+        "tissue",
+        "confocal-microscopy",
+        "semantic-segmentation",
+        "deepimagej",
+        "nuclei",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "name": "V. Bondarenko"
+        },
+        {
+          "name": "A. Wolny"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6383429/7774505/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 30887
+    },
+    {
+      "id": "wild-whale",
+      "nickname": "wild-whale",
+      "name": "EpitheliaAffinityModel",
+      "description": "affinity-model",
+      "tags": [
+        "torchscript",
+        "ilastik",
+        "deepimagej",
+        "unet",
+        "segmentation",
+        "u-net",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "name": "Constantin Pape; @constantinpape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6079314/7695872/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 29580
+    },
+    {
+      "id": "pioneering-rhino",
+      "nickname": "pioneering-rhino",
+      "name": "2D UNet Arabidopsis Ovules",
+      "description": "2D Unet trained on confocal images of Arabidopsis Ovules",
+      "tags": [
+        "cell-segmentation",
+        "plantseg",
+        "unet",
+        "2d",
+        "semantic-segmentation",
+        "arabidopsis",
+        "ovules",
+        "plant",
+        "confocal-microscopy",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL",
+          "name": "Adrian Wolny"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6334383/7805067/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 28326
+    },
+    {
+      "id": "laid-back-lobster",
+      "nickname": "laid-back-lobster",
+      "name": "2D UNet Arabidopsis Apical Stem Cells",
+      "description": "2D Unet trained on z-slices of confocal images of Arabidopsis thaliana apical stem cells",
+      "tags": [
+        "cell-segmentation",
+        "plantseg",
+        "unet",
+        "2d",
+        "semantic-segmentation",
+        "arabidopsis",
+        "plant",
+        "confocal-microscopy",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL",
+          "name": "Adrian Wolny"
+        },
+        {
+          "affiliation": "Heidelberg University",
+          "name": "Lorenzo Cerrone"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6334881/7805026/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 25928
+    },
+    {
+      "id": "thoughtful-turtle",
+      "nickname": "thoughtful-turtle",
+      "name": "3D UNet Lateral Root Primordia Cells",
+      "description": "A 3D U-Net trained to predict the cell boundaries in lightsheet stacks of Arabidopsis Lateral Root Primordia. (0.25x0.1625x0.1625) microns ZYX",
+      "tags": [
+        "3d",
+        "torchscript",
+        "ilastik",
+        "light-sheet-fluorescence-microscopy",
+        "unet",
+        "plant",
+        "plantseg",
+        "cell-membrane",
+        "tissue",
+        "semantic-segmentation",
+        "arabidopsis",
+        "deepimagej",
+        "lateral-root",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "name": "Adrian Wolny"
+        },
+        {
+          "name": "Lorenzo Cerrone"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6334777/7765026/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 25924
+    },
+    {
+      "id": "passionate-t-rex",
+      "nickname": "passionate-t-rex",
+      "name": "3D UNet Arabidopsis Ovules",
+      "description": "A 3d U-Net trained to predict the cell boundaries in confocal stacks of Arabidopsis ovules. Voxel size: (0.235, 0.150, 0.150) microns ZYX",
+      "tags": [
+        "3d",
+        "torchscript",
+        "ilastik",
+        "unet",
+        "plant",
+        "plantseg",
+        "cell-membrane",
+        "ovules",
+        "tissue",
+        "semantic-segmentation",
+        "arabidopsis",
+        "deepimagej",
+        "pytorch",
+        "fluorescence-light-microscopy"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL",
+          "name": "Adrian Wolny"
+        },
+        {
+          "affiliation": "Heidelberg University",
+          "name": "Lorenzo Cerrone"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6334583/7805434/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 24353
+    },
+    {
+      "id": "independent-shrimp",
+      "nickname": "independent-shrimp",
+      "name": "EnhancerMitochondriaEM3D",
+      "description": "Prediction enhancer for segmenting mitochondria in EM images.",
+      "tags": [
+        "unet",
+        "mitochondria",
+        "electron-microscopy",
+        "instance-segmentation",
+        "shallow2deep",
+        "3d"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Constantin Pape"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6811491/6811492/rdf.yaml",
+      "format_version": "0.4.6",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 23662
+    },
+    {
+      "id": "joyful-deer",
+      "nickname": "joyful-deer",
+      "name": "CebraNET Cellular Membranes in Volume SEM",
+      "description": "Cellular membrane prediction model for volume SEM datasets",
+      "tags": [
+        "unet",
+        "3d",
+        "cells",
+        "whole-organism",
+        "ilastik",
+        "semantic-segmentation",
+        "electron-microscopy",
+        "pytorch",
+        "membranes",
+        "hela",
+        "macrophage",
+        "platynereis",
+        "calu-3"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "github_user": "jhennies",
+          "name": "Julian Hennies",
+          "orcid": "0000-0002-0555-151X"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.7274275/8123818/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": false,
+      "download_count": 19353
+    },
+    {
+      "id": "determined-chipmunk",
+      "nickname": "determined-chipmunk",
+      "name": "EM3DBoundaryEnhancer",
+      "description": "Prediction enhancer for segmenting cell boundaries in EM images.",
+      "tags": [
+        "unet",
+        "cells",
+        "electron-microscopy",
+        "instance-segmentation",
+        "3d",
+        "shallow2deep"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Jonas Hellgoth"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.6808325/6808413/rdf.yaml",
+      "format_version": "0.4.6",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 18771
+    },
+    {
+      "id": "ambitious-sloth",
+      "nickname": "ambitious-sloth",
+      "name": "HyLFM-Net-stat",
+      "description": "HyLFM-Net trained on static images of arrested medaka hatchling hearts. The network reconstructs a volumentric image from a given light-field.",
+      "tags": [
+        "light-field-microscopy",
+        "pytorch",
+        "fluorescence-light-microscopy",
+        "image-reconstruction",
+        "nuclei",
+        "hylfm"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Fynn Beuttenmueller",
+          "orcid": "0000-0002-8567-6389"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.7614645/7642674/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "onnx",
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 12754
+    },
+    {
+      "id": "noisy-fish",
+      "nickname": "noisy-fish",
+      "name": "3D UNet Arabidopsis Ovules Nuclei",
+      "description": "Unet trained on confocal images of Arabidopsis Ovules nuclei",
+      "tags": [
+        "nuclei-segmentation",
+        "plantseg",
+        "unet",
+        "3d",
+        "semantic-segmentation",
+        "arabidopsis",
+        "ovules",
+        "plant",
+        "confocal-microscopy",
+        "pytorch"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL",
+          "name": "Qin Yu"
+        },
+        {
+          "name": "Adrian Wolny"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.7772662/7781091/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 12566
+    },
+    {
+      "id": "organized-cricket",
+      "nickname": "organized-cricket",
+      "name": "Mitochondria resolution enhancement Wasserstein GAN",
+      "description": "Wasserstein GAN (WGAN) trained for super-resolution of confocal scanning microscopy images of mitochondria in U2OS cells. Mitochondria were labelled with MitoTracker and the model was trained to upsample the images by a factor of 4.",
+      "tags": [
+        "zerocostdl4mic",
+        "deepimagej",
+        "super-resolution",
+        "wgan",
+        "confocal",
+        "mitochondria",
+        "mitotracker",
+        "fluorescence",
+        "upsampling"
+      ],
+      "authors": [
+        {
+          "affiliation": "Instituto Gulbenkian de Ciência",
+          "name": "Iván Hidalgo"
+        },
+        {
+          "affiliation": "Instituto Gulbenkian de Ciência",
+          "name": "Estibaliz Gómez de Mariscal"
+        },
+        {
+          "affiliation": "UPV/EHU",
+          "name": "Ignacio Arganda"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.7786492/7786493/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 10193
+    },
+    {
+      "id": "noisy-hedgehog",
+      "nickname": "noisy-hedgehog",
+      "name": "2D UNet for label-free prediction of mCherry-H2B",
+      "description": "Label-free prediction of fluorescence images from brightield images",
+      "tags": [
+        "label-free",
+        "2d",
+        "fluorescence",
+        "brightfield",
+        "unet",
+        "cells"
+      ],
+      "authors": [
+        {
+          "name": "Justin Sonneck"
+        },
+        {
+          "name": "Jianxu Chen"
+        }
+      ],
+      "license": "Apache-2.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.8064806/8073617/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict",
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 6817
+    },
+    {
+      "id": "ambitious-ant",
+      "nickname": "ambitious-ant",
+      "name": "UniFMIRSuperResolutionOnMicrotubules",
+      "description": "Pre-training a Foundation Model for Universal Fluorescence Microscopy Image Restoration",
+      "tags": [
+        "fluorescence-light-microscopy",
+        "2d",
+        "pytorch",
+        "image-restoration"
+      ],
+      "authors": [
+        {
+          "affiliation": "Fudan University",
+          "name": "Chenxi Ma"
+        },
+        {
+          "affiliation": "Fudan University",
+          "name": "Weimin Tan"
+        },
+        {
+          "affiliation": "Fudan University",
+          "name": "Ruian He"
+        },
+        {
+          "affiliation": "Fudan University",
+          "name": "Bo Yan"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.8419845/8420081/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 5880
+    },
+    {
+      "id": "courteous-otter",
+      "nickname": "courteous-otter",
+      "name": "UniFMIRSuperResolutionOnFactin",
+      "description": "Pre-training a Foundation Model for Universal Fluorescence Microscopy Image Restoration",
+      "tags": [
+        "fluorescence-light-microscopy",
+        "2d",
+        "pytorch",
+        "image-restoration"
+      ],
+      "authors": [
+        {
+          "affiliation": "Fudan University",
+          "name": "Chenxi Ma"
+        },
+        {
+          "affiliation": "Fudan University",
+          "name": "Weimin Tan"
+        },
+        {
+          "affiliation": "Fudan University",
+          "name": "Ruian He"
+        },
+        {
+          "affiliation": "Fudan University",
+          "name": "Bo Yan"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.8420099/8420100/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "torchscript"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 4537
+    },
+    {
+      "id": "efficient-chipmunk",
+      "nickname": "efficient-chipmunk",
+      "name": "PlantSeg Plant Nuclei 3D UNet",
+      "description": "This widely applicable model is trained for 3D nuclei instance segmentation and with 3D nuclei images of Arabidopsis ovules with TO-PRO-3 stain. TO-PRO-3 nuclei stain detects double-stranded nucleic acids and hence can be a useful tool for nuclear DNA quantification and 3D volumetric nuclei extraction. This model is trained with dataset 1136, 1137, 1139, 1170 and validated with 1135. Patch size for this model during inference can be flexible.",
+      "tags": [
+        "3d",
+        "unet",
+        "pytorch",
+        "plantseg",
+        "segmentation",
+        "nucleus-segmentation",
+        "instance-segmentation",
+        "boundary-segmentation",
+        "confocal-microscopy",
+        "to-pro-3",
+        "nuclei",
+        "ovules",
+        "plant"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL",
+          "email": "qin.yu@embl.de",
+          "github_user": "qin-yu",
+          "name": "Qin Yu",
+          "orcid": "0000-0002-4652-0795"
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.8401064/8429203/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict"
+      ],
+      "is_3d": true,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 3737
+    },
+    {
+      "id": "amiable-crocodile",
+      "nickname": "amiable-crocodile",
+      "name": "EnhancerBoundaryEM2D",
+      "description": "Prediction enhancer for segmenting cell boundaries in EM images.",
+      "tags": [
+        "unet",
+        "cells",
+        "electron-microscopy",
+        "instance-segmentation",
+        "2d",
+        "shallow2deep"
+      ],
+      "authors": [
+        {
+          "affiliation": "EMBL Heidelberg",
+          "name": "Jonas Hellgoth",
+          "orcid": "0000-0003-0758-1680"
+        }
+      ],
+      "license": "MIT",
+      "rdf_source": "https://bioimage-io.github.io/collection-bioimage-io/rdfs/10.5281/zenodo.8142283/8171247/rdf.yaml",
+      "format_version": "0.4.9",
+      "weight_formats": [
+        "pytorch_state_dict"
+      ],
+      "is_3d": false,
+      "channels_in": 1,
+      "compatible": true,
+      "download_count": 2537
+    }
+  ]
+}

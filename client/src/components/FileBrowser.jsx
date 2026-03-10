@@ -30,8 +30,13 @@ function FileBrowser({ onSelect, onClose }) {
   }
 
   const goUp = () => {
-    const parent = currentPath.split('/').slice(0, -1).join('/')
-    if (parent) loadDir(parent)
+    const sep = currentPath.includes('\\') ? '\\' : '/'
+    const parts = currentPath.split(sep).filter(Boolean)
+    parts.pop()
+    const parent = parts.length
+      ? (currentPath.startsWith('\\\\') ? '\\\\' : '') + parts.join(sep)
+      : sep
+    if (parent && parent !== currentPath) loadDir(parent)
   }
 
   const handleEntry = (entry) => {
